@@ -199,8 +199,12 @@ aucune donnée de carte ni de patient envoyée (FR-007) ; journal des connecteur
   « mauvais payeur » (`trust = bad`, lu sur la fiche principale) : `commandesBloquees` dans
   `lireSituation`, refusé avant tout paiement (carte ou virement) par `verifierAvantPaiement`,
   renvoyé au panier avec un message invitant à nous contacter (2026-11-18)
-- [ ] L3-05 Paiement enregistré dans le journal « Carte » et facture à la commande (après
-  réponses 1 et 5)
+- [X] L3-05 Paiement Stripe (carte, SEPA) enregistré comme paiement client dans le journal
+  `STRP`, une seule fois (trace `paiement:<clé>` puis recherche par référence Stripe), mémo =
+  numéro de commande. Facture à la livraison (réponse 5 du 2026-11-22), faite par Régis : Odoo
+  y propose le paiement en attente, si le journal a un compte d'attente des encaissements
+  (vérifié sur la copie v2 avec 512002). Journal absent ou sans compte : signalé au journal du
+  site, la commande reste enregistrée
 - [ ] L3-06 `listerChangements` (D6) avec transporteur et suivi (après réponse 3)
 - [X] L3-07 Devis enregistrés et PDF par le lien de portail (D7)
 - [ ] L3-08 Remboursements par avoir (D8)
@@ -214,7 +218,8 @@ aucune donnée de carte ni de patient envoyée (FR-007) ; journal des connecteur
 ### Ordre
 
 L2-01 et L2-02 d'abord ; lot 2 avant lot 3 (une commande a besoin d'une fiche client).
-L3-01, L3-05 et L3-06 attendent les réponses de Régis ; le reste avance sans elles.
+Réponses de Régis reçues le 2026-11-22 : journal STRP créé, LIVRAISON à 125 € de franco,
+facture à la livraison ; suivi des colis (L3-06) et promotions plus tard.
 
 ## Vraie base au 2026-11-20 : champs Studio et catégorie « All »
 

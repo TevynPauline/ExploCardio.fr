@@ -86,7 +86,9 @@ opportunités. **Lot 3** (en cours) : panier, commandes carte et virement, devis
 - **Commandes** (lot 3) : produit de port de référence `LIVRAISON` (prix = forfait HT,
   propriété « Seuil de franco HT ») ; produits volumineux : « Frais de livraison HT » et
   « Frais d'installation HT ». Référence d'une commande = son numéro Odoo ; clé dans
-  « Référence client » ; paiement Stripe dans « Réf. de paiement » ; PDF des devis par le lien
+  « Référence client » ; paiement Stripe dans « Réf. de paiement », et paiement client dans le
+  journal `STRP` (« Carte (Stripe) », compte d'attente des encaissements réglé) ; facture faite
+  à la livraison par l'équipe ; PDF des devis par le lien
   de portail. Ni promotions ni codes promo à l'ouverture. Toute commande expédiée porte une
   ligne `LIVRAISON`, à 0 € quand le franco est atteint. Client « Mauvais débiteur »
   (Comptabilité › degré de confiance, fiche principale) : plus de commande en ligne.

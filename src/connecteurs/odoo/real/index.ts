@@ -6,7 +6,7 @@ import { ClientOdoo } from "./client";
 import { lireCorrespondance, type Correspondance } from "./correspondance";
 import { creerCatalogueReel } from "./catalogue";
 import { creerClientsReels } from "./clients";
-import { creerCommandesReelles } from "./commandes";
+import { creerCommandesReelles, type OptionsCommandesReelles } from "./commandes";
 import { creerEcritures, type StockageEcritures } from "./ecritures";
 import { creerOpportunitesReelles } from "./opportunites";
 import { creerLecteurInstantane } from "./instantane";
@@ -24,6 +24,8 @@ export type OptionsOdooReel = {
   fetch?: typeof fetch;
   /** Trace des écritures (D1) ; par défaut, la base du site. */
   stockageEcritures?: StockageEcritures;
+  /** Signalements des commandes (écart de total, paiement non enregistré) ; par défaut, le journal. */
+  commandes?: OptionsCommandesReelles;
 };
 
 async function correspondanceDuSite(): Promise<Correspondance> {
@@ -54,7 +56,7 @@ export function creerOdooReel(variablesManquantes: string[], env: Env = process.
     catalogue: creerCatalogueReel(client, instantane),
     stock: creerStockReel(instantane),
     clients: creerClientsReels(client, ecritures),
-    commandes: creerCommandesReelles(client, instantane, ecritures),
+    commandes: creerCommandesReelles(client, instantane, ecritures, options.commandes),
     opportunites: creerOpportunitesReelles(client, ecritures),
   };
 }

@@ -12,8 +12,12 @@ type Ligne = Record<string, unknown> & { id: number };
 
 const ENV = { ODOO_URL: "https://odoo.test", ODOO_DATABASE: "copie-test", ODOO_USER: "site@test", ODOO_API_KEY: CLE_TEST, ODOO_ENVIRONNEMENT: "recette" };
 
-function monter(options: { livraison?: boolean; franco?: number } = {}) {
+function monter(options: { livraison?: boolean; franco?: number; journal?: "complet" | "sans-compte" | "absent" } = {}) {
   const d = jeuOdoo() as Record<string, Ligne[]>;
+  // Journal « Carte (Stripe) » et son moyen de paiement manuel (compte d'attente réglé ou non).
+  d["account.journal"] = options.journal === "absent" ? [] : [{ id: 40, name: "Carte (Stripe)", code: "STRP", type: "bank", inbound_payment_method_line_ids: [41] }];
+  d["account.payment.method.line"] = [{ id: 41, code: "manual", journal_id: [40, ""], payment_account_id: options.journal === "sans-compte" ? false : [725, "512002 Outstanding Receipts"] }];
+  d["account.payment"] = [];
   if (options.livraison !== false) {
     d["product.template"]!.push({
       id: 50, name: "Livraison", categ_id: [3, "Services"], tracking: "none", description_sale: false, taxes_id: [30], product_variant_ids: [90],
@@ -53,6 +57,10 @@ function monter(options: { livraison?: boolean; franco?: number } = {}) {
     });
   const faux = fauxOdoo(d, (appel) => {
     const [, , , modele, methode, a, kw] = appel.args as [string, number, string, string, string, unknown[], Record<string, unknown>];
+    if (modele === "account.payment" && methode === "action_post") {
+      for (const p of d["account.payment"]!.filter((x) => (a[0] as number[]).includes(x.id))) p.state = "paid";
+      return true;
+    }
     if (modele !== "sale.order") return undefined;
     if (methode === "create") {
       const val = a[0] as Record<string, unknown>;
@@ -89,8 +97,14 @@ function monter(options: { livraison?: boolean; franco?: number } = {}) {
     return true;
   });
   const ecarts: unknown[] = [];
-  const odoo = creerOdooReel([], ENV, { fetch: faux.fetch, stockageEcritures: stockageMemoire(), correspondance: async () => CORRESPONDANCE_PAR_DEFAUT });
-  return { odoo, d, faux, ecarts };
+  const signalements: { ref: string; motif: string }[] = [];
+  const odoo = creerOdooReel([], ENV, {
+    fetch: faux.fetch,
+    stockageEcritures: stockageMemoire(),
+    correspondance: async () => CORRESPONDANCE_PAR_DEFAUT,
+    commandes: { signalerPaiement: (x) => signalements.push(x) },
+  });
+  return { odoo, d, faux, ecarts, signalements };
 }
 
 const livraison = { adresse: "2 rue du Cœur", codePostal: "69001", ville: "Lyon", mode: "standard" };
@@ -161,6 +175,35 @@ describe("commandes en mode réel (lot 3, D6)", () => {
     });
     expect(c.lignes.map((l) => [l.defaultCode, l.prixUnitaireHt, l.tauxTva])).toEqual([["DMS 300-4L4B", 198450, 20], ["98-0239-02", 0, 20]]);
     expect(await odoo.commandes.listerCommandes("P100")).toEqual([expect.objectContaining({ ref: a.ref, statut: "payee", montantTtc: 239940 })]);
+  });
+
+  it("paiement Stripe enregistré une seule fois dans le journal « Carte (Stripe) », au montant de la commande", async () => {
+    const { odoo, d, signalements } = monter();
+    await odoo.commandes.creerCommandePayee(commande("p"), "commande:p");
+    await odoo.commandes.creerCommandePayee(commande("p"), "commande:p");
+    expect(d["account.payment"]).toEqual([
+      expect.objectContaining({
+        payment_type: "inbound", partner_type: "customer", partner_id: [100, ""], amount: 2399.4, journal_id: [40, ""], payment_method_line_id: [41, ""],
+        memo: "D202611-0001 — pi_p", payment_reference: "pi_p", state: "paid",
+      }),
+    ]);
+    expect(signalements).toEqual([]);
+  });
+
+  it("paiement : journal absent ou sans compte d'attente → signalé, la commande reste enregistrée ; rien pour un virement", async () => {
+    const absent = monter({ journal: "absent" });
+    expect((await absent.odoo.commandes.creerCommandePayee(commande("a"), "commande:a")).ref).toBe("D202611-0001");
+    expect(absent.d["account.payment"]).toEqual([]);
+    expect(absent.signalements).toEqual([{ ref: "D202611-0001", motif: expect.stringContaining("STRP") }]);
+
+    const sansCompte = monter({ journal: "sans-compte" });
+    await sansCompte.odoo.commandes.creerCommandePayee(commande("s"), "commande:s");
+    expect(sansCompte.d["account.payment"]).toHaveLength(1);
+    expect(sansCompte.signalements[0]!.motif).toMatch(/compte des paiements en attente/);
+
+    const virement = monter();
+    await virement.odoo.commandes.creerCommandeVirement({ ...commande("v"), paiement: { mode: "virement", reference: "EC-1" } }, "commande:v");
+    expect(virement.d["account.payment"]).toEqual([]);
   });
 
   it("franco atteint : la ligne « Livraison » est quand même dans la commande, à 0 €", async () => {

@@ -28,6 +28,9 @@ import { conditionPartenaire, refPartenaire } from "./partenaires";
 //   Odoo calcule taxes et totaux. Un écart de total est signalé au journal.
 // - Payée : référence du paiement Stripe dans « Réf. de paiement » (`reference`), ou facture
 //   réglée dans Odoo (virement saisi par Régis).
+// - Paiement Stripe (carte, SEPA) : paiement client enregistré dans le journal « Carte (Stripe) »
+//   (code `STRP`), mémo = numéro de la commande. La facture est faite à la livraison par Régis
+//   (réponse 5 du 2026-11-22) : Odoo y propose ce paiement « en attente », à rattacher d'un clic.
 // - Virement : échéance dans « Expiration » (`validity_date`) de la commande confirmée.
 // - Origine : « Site explocardio.fr (carte) », « (virement) », « (devis) » ; un devis confirmé
 //   devient « (devis, carte) ».
@@ -35,6 +38,10 @@ import { conditionPartenaire, refPartenaire } from "./partenaires";
 export const ORIGINE = "Site explocardio.fr";
 const DELAI_VIREMENT_JOURS = 7;
 const VALIDITE_DEVIS_JOURS = 30;
+/** Journal de banque des paiements Stripe, créé par Régis (code court). */
+export const CODE_JOURNAL_CARTE = "STRP";
+/** Modes payés par Stripe : leur paiement va dans le journal « Carte (Stripe) ». */
+const MODES_STRIPE = new Set(["carte", "sepa"]);
 
 type Vente = Enregistrement & {
   name: string;
@@ -76,6 +83,8 @@ const euros = (c: number) => c / 100;
 /** Datetime Odoo (UTC, sans fuseau) → Date. */
 const dateOdoo = (s: string) => new Date(`${s.replace(" ", "T")}Z`);
 const jourOdoo = (d: Date) => d.toISOString().slice(0, 10);
+/** Jour à Paris (date comptable d'un paiement). */
+const jourParis = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(d);
 const instantOdoo = (d: Date) => d.toISOString().slice(0, 19).replace("T", " ");
 const ajouterJours = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
 
@@ -86,6 +95,8 @@ function modeDe(v: Vente): string {
 export type OptionsCommandesReelles = {
   /** Signalement d'un écart entre le total payé et celui d'Odoo (journal, email à l'équipe). */
   signalerEcart?: (detail: { ref: string; attenduTtc: number; odooTtc: number }) => void;
+  /** Paiement Stripe non enregistré en comptabilité (journal absent, compte d'attente manquant). */
+  signalerPaiement?: (detail: { ref: string; motif: string }) => void;
 };
 
 export function creerCommandesReelles(
@@ -96,6 +107,62 @@ export function creerCommandesReelles(
 ): CommandesOdoo {
   const signalerEcart = options.signalerEcart ?? ((d) => console.error(`[odoo] écart de total sur ${d.ref} : payé ${d.attenduTtc}, Odoo ${d.odooTtc} (centimes)`));
   const nonLivre = implementationRefusee<CommandesOdoo>("odoo", []);
+  const signalerPaiement = options.signalerPaiement ?? ((d) => console.error(`[odoo] paiement de ${d.ref} : ${d.motif}`));
+
+  /**
+   * Paiement client du montant de la commande dans le journal « Carte (Stripe) », une seule fois
+   * (trace, puis recherche par référence Stripe). Ne fait jamais échouer la commande : le client a
+   * déjà payé ; un manque de réglage est signalé à l'équipe.
+   */
+  async function enregistrerPaiementStripe(cle: string, venteId: number, referenceStripe: string): Promise<void> {
+    const [v] = await client.read<Vente>("sale.order", [venteId], ["name", "partner_id", "amount_total"]);
+    if (!v) return;
+    try {
+      await ecritures.uneFois(`paiement:${cle}`, "commandes.paiementStripe", async () => {
+        const partenaire = idDe(v.partner_id)!;
+        const [deja] = await client.searchRead("account.payment", [["payment_reference", "=", referenceStripe], ["partner_id", "=", partenaire]], ["id"], { limite: 1 });
+        if (deja) return { id: deja.id };
+        const [journal] = await client.searchRead<Enregistrement & { inbound_payment_method_line_ids: number[] }>(
+          "account.journal",
+          [["code", "=", CODE_JOURNAL_CARTE], ["type", "=", "bank"]],
+          ["inbound_payment_method_line_ids"],
+          { limite: 1 },
+        );
+        if (!journal) {
+          signalerPaiement({ ref: v.name, motif: `journal « Carte (Stripe) » (code ${CODE_JOURNAL_CARTE}) absent d'Odoo : paiement à saisir à la main` });
+          return { id: null };
+        }
+        const methodes = await client.read<Enregistrement & { code: string; payment_account_id: unknown }>(
+          "account.payment.method.line",
+          journal.inbound_payment_method_line_ids,
+          ["code", "payment_account_id"],
+        );
+        const methode = methodes.find((m) => m.code === "manual") ?? methodes[0];
+        const id = (await client.appeler("account.payment", "create", [{
+          payment_type: "inbound",
+          partner_type: "customer",
+          partner_id: partenaire,
+          amount: v.amount_total,
+          journal_id: journal.id,
+          date: jourParis(new Date()),
+          memo: `${v.name} — ${referenceStripe}`,
+          payment_reference: referenceStripe,
+          ...(methode ? { payment_method_line_id: methode.id } : {}),
+        }])) as number;
+        await client.appeler("account.payment", "action_post", [[id]]);
+        if (!methode || !idDe(methode.payment_account_id)) {
+          signalerPaiement({
+            ref: v.name,
+            motif: "paiement enregistré sans écriture : régler le « compte des paiements en attente » du journal « Carte (Stripe) » pour le rattacher à la facture",
+          });
+        }
+        return { id };
+      });
+    } catch (e) {
+      // Odoo indisponible ou refus : la commande reste enregistrée ; l'équipe saisit le paiement.
+      signalerPaiement({ ref: v.name, motif: `paiement non enregistré (${(e as Error).message})` });
+    }
+  }
 
   async function idPartenaire(ref: string): Promise<number> {
     const [p] = await client.searchRead("res.partner", [conditionPartenaire(ref)], ["id"], { limite: 1, contexte: { active_test: false } });
@@ -198,7 +265,7 @@ export function creerCommandesReelles(
     const { resultat } = await ecritures.uneFois(`commande:${cle}`, `commandes.${mode}`, async () => {
       // Trace absente après une coupure : la commande est retrouvée par sa clé dans Odoo.
       const [deja] = await client.searchRead<Vente>("sale.order", [["client_order_ref", "=", cle]], ["name", "validity_date"], { limite: 1 });
-      if (deja) return { ref: deja.name, echeance: texteDe(deja.validity_date) };
+      if (deja) return { id: deja.id, ref: deja.name, echeance: texteDe(deja.validity_date) };
       const i = await instantane();
       for (const l of c.lignes) if (!i.parReference.has(l.defaultCode)) throw new NotFound("Article", l.defaultCode);
       const partenaireId = await idPartenaire(c.partenaireRef);
@@ -227,8 +294,11 @@ export function creerCommandesReelles(
       const [v] = await client.read<Vente>("sale.order", [id], ["name", "amount_total"]);
       const attendu = devis.achat?.totalTtc ?? 0;
       if (Math.abs(centimes(v!.amount_total) - attendu) > 1) signalerEcart({ ref: v!.name, attenduTtc: attendu, odooTtc: centimes(v!.amount_total) });
-      return { ref: v!.name, echeance: echeance ? jourOdoo(echeance) : null };
+      return { id, ref: v!.name, echeance: echeance ? jourOdoo(echeance) : null };
     });
+    // Trace antérieure sans identifiant : la commande est relue par son numéro.
+    const venteId = resultat.id ?? (await lireVente(resultat.ref))?.id;
+    if (mode === "paye" && MODES_STRIPE.has(c.paiement.mode) && venteId) await enregistrerPaiementStripe(cle, venteId, c.paiement.reference);
     return { ref: resultat.ref, echeance: resultat.echeance ? new Date(`${resultat.echeance}T23:59:59`) : null };
   }
 

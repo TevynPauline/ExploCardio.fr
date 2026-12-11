@@ -115,8 +115,11 @@ La copie reprend la vraie base telle qu'elle est le jour de la copie : tout ce q
 donc y être **avant** l'étape B.
 
 1. **Journal** « Carte (Stripe) » : Comptabilité › Configuration › Journaux › Nouveau ; type
-   **Banque**, code court `STRP`. Ne pas installer le moyen de paiement « Stripe » d'Odoo : c'est
-   le site qui encaisse.
+   **Banque**, code court `STRP` (fait le 2026-11-22). Ne pas installer le moyen de paiement
+   « Stripe » d'Odoo : c'est le site qui encaisse. Dans ce journal, onglet **Paiements
+   entrants**, ligne « Manuel » : **Compte des paiements en attente** = « 512002 Outstanding
+   Receipts » (ou le compte d'attente des encaissements du plan comptable). Sans ce réglage, le
+   paiement enregistré par le site n'apparaît pas sur la facture.
 2. **Produit « Livraison »** : service, référence interne `LIVRAISON`, prix de vente = forfait de
    port HT, TVA 20 %, propriété **Seuil de franco HT** remplie. Sans lui, le site refuse de
    calculer une commande d'appareils (« frais de port pas encore réglés »).
@@ -129,9 +132,12 @@ donc y être **avant** l'étape B.
 4. **Deux clients de test** : l'un avec un SIRET, l'autre sur la liste de prix « Remise ». Leur
    adresse email doit faire partie de `EMAILING_ADRESSES_AUTORISEES` (par exemple
    `prenom+client1@explocardio.fr` ou une boîte Gmail de l'équipe).
-5. Réponses attendues : **moment de la facture** (dès le paiement ou à l'expédition) et
-   **suivi des colis** (module Livraison ou non). Tant qu'elles manquent, la commande arrive dans
-   Odoo confirmée, avec la référence du paiement Stripe, mais sans facture.
+5. Réponses de Régis (2026-11-22) : **facture à la livraison** ; **suivi des colis** et
+   promotions plus tard. Au paiement, la commande arrive dans Odoo confirmée, avec la référence
+   Stripe, et un **paiement client** dans le journal « Carte (Stripe) » (mémo = numéro de
+   commande). À la livraison, Régis crée la facture depuis la commande : Odoo y propose ce
+   paiement « en attente » → **Ajouter**. Chaque produit vendu doit avoir sa politique de
+   facturation sur « Quantités livrées ».
 
 **B. Créer la copie neutralisée v3 (Pauline)**
 
@@ -197,7 +203,9 @@ créée dans la copie) :
    paiement aux couleurs du site, montant TTC exact, libellé `EXPLOCARDIO.FR` ; commande
    confirmée sur le site, panier vidé, email reçu. Dans la copie : commande `D…` confirmée,
    origine « Site explocardio.fr (carte) », référence du paiement remplie, bon de livraison
-   créé, mêmes montants.
+   créé, mêmes montants ; dans Comptabilité › Paiements clients, un paiement du journal
+   « Carte (Stripe) » au même montant. Valider la livraison, créer la facture : le paiement est
+   proposé « en attente » ; l'ajouter → facture payée.
 2. **Carte avec authentification** `4000 0025 0000 3155` : validée, puis une seconde fois
    abandonnée → pas de commande pour l'abandon. **Carte refusée** `4000 0000 0000 0002` →
    message, panier intact, rien dans Odoo.
