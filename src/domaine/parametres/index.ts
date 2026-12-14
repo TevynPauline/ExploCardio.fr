@@ -41,9 +41,11 @@ function exigerDefinition(cle: string): DefinitionParametre {
 }
 
 /** Les pages du site relisent les paramètres ; sans effet hors d'une action (tests, tâches). */
-function rafraichir() {
+function rafraichir(cle?: string) {
   try {
-    invaliderDepuisAction("contenus");
+    // F28 (T029) : une offre activée ou désactivée change les fiches, le panier et le menu.
+    if (cle?.startsWith("offres.")) invaliderDepuisAction("contenus", "catalogue", "prix");
+    else invaliderDepuisAction("contenus");
   } catch {
     // Hors du contexte de Next.js.
   }
@@ -52,7 +54,7 @@ function rafraichir() {
 async function ecrire(p: DefinitionParametre, avant: string, apres: string, auteur: Auteur, action: string) {
   await ecrireParametre(p.cle, apres, auteur.id);
   await dbSite().journalAction.create({ data: { auteurId: auteur.id, auteur: auteur.libelle, action, objet: p.cle, detail: { avant, apres } } });
-  rafraichir();
+  rafraichir(p.cle);
 }
 
 /** Refuse si la valeur a changé depuis l'ouverture du formulaire (D9) : qui, et quand. */

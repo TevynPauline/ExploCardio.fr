@@ -6,6 +6,7 @@ import { registre } from "@/connecteurs/registre";
 import { dbSite } from "@/lib/db/site";
 import { compteConnecte } from "@/domaine/comptes/session";
 import { ActionLocationRefusee, annuler, passerAlAchat, prolonger, reporter, resilier } from "@/domaine/location/gestion";
+import { exigerOffre, offreActive } from "@/domaine/offres";
 
 // Actions du client sur ses locations (F05, US3, US4, US7). Chaque location est gérée séparément.
 
@@ -41,6 +42,11 @@ export async function actionResilier(d: FormData) {
 
 export async function actionProlonger(d: FormData) {
   const c = await compte();
+  // F28 (FR-008) : prolonger une location suppose l'offre active.
+  if (!(await offreActive("location"))) {
+    await exigerOffre("location", "action:prolonger").catch(() => undefined);
+    retour({ erreur: "Cette offre se demande sur devis pour le moment : contactez-nous pour prolonger votre location." });
+  }
   await executer(() => prolonger(c.id, t(d, "ref")), "Votre location continue : la résiliation est annulée.");
 }
 

@@ -254,3 +254,10 @@ Lancer le contrôle des secrets avant chaque commit.
 2. **US2** avant l'ouverture : tout le site est prêt à être compris par les moteurs le jour J.
 3. **US3** : autonomie de l'équipe sur les titres.
 4. **US4** : verrouillage contre les régressions, mesures de performance.
+
+## Note F28 (2026-12-11)
+
+- Les données produit (Product / Offer) NE DOIVENT PAS déclarer d'offre mensuelle de mise à
+  disposition ni d'abonnement Cloud quand le réglage `offres.location` (ou `offres.cloud`) est
+  inactif : lire `lireOffres()` de `src/domaine/offres.ts` (specs/028-ouverture-offres-devis,
+  research R7).

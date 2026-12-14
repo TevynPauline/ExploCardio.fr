@@ -1,3 +1,4 @@
+import { modeDuSite } from "@/lib/config";
 import type { RoleEquipe } from "@/lib/droits";
 
 // Catalogue des paramètres réglables (F13, US4, D3, R3) : l'écran Paramètres se construit
@@ -23,7 +24,7 @@ export type TypeParametre =
   | "choix"
   | "correspondance";
 
-export type Theme = "livraison" | "contact" | "comptes" | "virement" | "rappels" | "cloud" | "securite" | "bienvenue" | "catalogue";
+export type Theme = "offres" | "livraison" | "contact" | "comptes" | "virement" | "rappels" | "cloud" | "securite" | "bienvenue" | "catalogue";
 
 export type DefinitionParametre = {
   cle: string;
@@ -42,6 +43,11 @@ export type DefinitionParametre = {
 };
 
 export const THEMES: Record<Theme, { libelle: string; description: string }> = {
+  offres: {
+    libelle: "Offres du site",
+    description:
+      "Offres proposées en ligne. Une offre inactive reste présentée, avec un bouton « Demander un devis » (location, Cloud, financement), ou masquée (fidélité, prélèvement SEPA). Actives par défaut en démonstration, inactives sur les sites de recette et de production.",
+  },
   livraison: { libelle: "Livraison", description: "Heure limite, jours non livrés et zones éloignées. Les tarifs de livraison se règlent dans Odoo." },
   contact: { libelle: "Contact WhatsApp et horaires", description: "Ligne WhatsApp, horaires de réponse (jours fériés pris en compte automatiquement) et fermetures exceptionnelles." },
   comptes: { libelle: "Comptes", description: "Numéro d'entreprise (SIRET ou SIREN) et spécialités proposées à l'inscription." },
@@ -55,7 +61,27 @@ export const THEMES: Record<Theme, { libelle: string; description: string }> = {
 
 const ADMIN_COMMERCIAL: RoleEquipe[] = ["admin", "commercial"];
 
+/** F28 (R2) : une offre jamais réglée est active en démonstration, inactive ailleurs. */
+function offre(cle: string, libelle: string, aide: string): DefinitionParametre {
+  return {
+    cle,
+    libelle,
+    theme: "offres",
+    type: "booleen",
+    aide,
+    get defaut() {
+      return modeDuSite() === "demo" ? "true" : "false";
+    },
+  };
+}
+
 export const PARAMETRES: DefinitionParametre[] = [
+  offre("offres.location", "Location au mois", "Non : les offres de mise à disposition restent présentées, avec « Demander un devis » au lieu de la commande."),
+  offre("offres.cloud", "Accès aux logiciels Cloud", "Non : les logiciels Cloud restent présentés, avec « Demander un devis » au lieu de l'abonnement."),
+  offre("offres.financement", "Financement", "Non : le financement reste présenté, avec « Demander un devis » au lieu de la demande de financement, sans mensualités."),
+  offre("offres.fidelite", "Fidélité, bons d'achat et droits d'assistance", "Non : aucune mention ni aucun calcul de fidélité, de bons ou d'assistance."),
+  offre("offres.sepa", "Prélèvement SEPA", "Non : seule la carte bancaire est proposée au paiement."),
+
   { cle: "commande.heure_limite_express", libelle: "Heure limite d'expédition", theme: "livraison", type: "heure", defaut: "14:00", aide: "Après cette heure, un dépannage express (mise à disposition livrée le lendemain) part le jour ouvré suivant." },
   { cle: "livraison.jours_non_livres", libelle: "Jours non livrés", theme: "livraison", type: "dates", aide: "Une date par ligne (AAAA-MM-JJ), en plus des week-ends et des jours fériés." },
   { cle: "livraison.zones_sans_lendemain", libelle: "Zones sans livraison au lendemain", theme: "livraison", type: "zones", aide: "Débuts de codes postaux, séparés par des virgules (par exemple 29 pour le Finistère)." },

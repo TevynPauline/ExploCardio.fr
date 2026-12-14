@@ -16,6 +16,8 @@ import { PromotionsFiche } from "../fidelite/PromotionsFiche";
 import { Galerie } from "./Galerie";
 import { OngletsFiche } from "./OngletsFiche";
 import { SelecteurFormule } from "./SelecteurFormule";
+import { lireOffres } from "@/domaine/offres";
+import { BoutonDemandeDevis } from "../offres/BoutonDemandeDevis";
 import { FilAriane } from "@/ui/FilAriane";
 import { MentionMetropole } from "../commande/MentionMetropole";
 
@@ -37,6 +39,17 @@ export async function metadonneesFiche(cle: CleFamille, slug: string): Promise<M
 }
 
 /** Fiche équipement ou consommable (F03, US2 à US5), commune à toutes les catégories. */
+/** F28 : boutons « Demander un devis » des offres inactives de cette fiche. */
+async function devisDesOffres(nom: string, reference: string | null) {
+  const offres = await lireOffres();
+  const article = { nom, reference };
+  return {
+    location: offres.location ? undefined : <BoutonDemandeDevis sujet="location" article={article} identifiant="fiche-location" />,
+    cloud: offres.cloud ? undefined : <BoutonDemandeDevis sujet="cloud" article={article} identifiant="fiche-cloud" />,
+    financement: offres.financement ? undefined : <BoutonDemandeDevis sujet="financement" article={article} identifiant="fiche-financement" />,
+  };
+}
+
 export async function Fiche({ cle, slug, parametres }: Props) {
   const compte = await compteConnecte();
   const r = await lireFiche(cle, slug, compte?.id ?? null);
@@ -108,6 +121,7 @@ export async function Fiche({ cle, slug, parametres }: Props) {
               mentionFinancement={f.mentionFinancement}
               formuleInitiale={formuleInitiale}
               configInitiale={un(parametres.config) ?? null}
+              devis={await devisDesOffres(f.nom, f.variantes[0]?.defaultCode ?? null)}
             />
           ) : (
             <>
@@ -140,6 +154,7 @@ export async function Fiche({ cle, slug, parametres }: Props) {
 
 /** F06 (FR-024) : ce qu'un achat de ce consommable rapporte (bons, droits, palier suivant). */
 async function GainsAchat({ compteId, defaultCode }: { compteId: string | null; defaultCode: string }) {
+  if (!(await lireOffres()).fidelite) return null;
   const gains = await gainsDe(compteId, [{ defaultCode, quantite: 1 }]);
   return gains ? <GainsFidelite gains={gains} titre="Cet achat compte pour vos avantages" /> : null;
 }

@@ -1,3 +1,5 @@
+import { offreActive } from "@/domaine/offres";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { compteCourant } from "@/domaine/comptes/session";
@@ -16,6 +18,8 @@ const signe = (c: number) => (c > 0 ? `+${euros(c)}` : euros(c));
 // Bons d'achat (F06, US5) : solde, prochaine expiration, historique relié aux commandes, lus
 // dans Odoo. Le solde est la somme de l'historique (SC-004).
 export default async function BonsAchat() {
+  // F28 : fidélité inactive → rubrique absente, retour à Mon compte.
+  if (!(await offreActive("fidelite"))) redirect("/mon-compte");
   const { compte } = await compteCourant("/mon-compte/bons-achat");
   const { cagnotte, regles, indisponible } = await cagnotteDetaillee(compte.id);
   const mouvements = cagnotte ? [...cagnotte.mouvements].sort((a, b) => b.date.getTime() - a.date.getTime()) : [];

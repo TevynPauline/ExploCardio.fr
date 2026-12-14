@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { CHAMP_PIEGE, verifierEnvoi } from "@/domaine/anti-robots";
-import { envoyerDemandeDevis, validerDevis, type ErreursDevis, type SaisieDevis } from "@/domaine/catalogue/devis";
+import { envoyerDemandeDevis, estSujetDevis, validerDevis, type ErreursDevis, type SaisieDevis } from "@/domaine/catalogue/devis";
 import { DELAI_MINIMAL_MS } from "@/domaine/contact";
 import { adresseVisiteur, autoriserEnvoi } from "@/domaine/limites";
 
@@ -40,7 +40,8 @@ export async function actionDemandeDevis(_e: EtatDevis, d: FormData): Promise<Et
   if (!(await autoriserEnvoi("devis", adresseVisiteur(await headers()), await identifiantSession()))) {
     return { statut: "limite", erreurs: {}, saisie };
   }
-  const r = await envoyerDemandeDevis(saisie, t(d, "sujet") === "hebergement" ? "hebergement" : "ecg");
+  const sujet = t(d, "sujet");
+  const r = await envoyerDemandeDevis(saisie, estSujetDevis(sujet) ? sujet : "ecg");
   if (!r.ok) return { statut: "erreurs", erreurs: r.erreurs, saisie };
   return { statut: "envoye", erreurs: {}, saisie: { ...saisie, besoin: "", message: "" } };
 }

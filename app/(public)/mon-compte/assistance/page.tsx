@@ -1,3 +1,5 @@
+import { offreActive } from "@/domaine/offres";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { actionAcheterAssistance } from "@/actions/panier";
@@ -16,6 +18,8 @@ const EVENEMENTS = { ouverture: "Ouverture", prolongation: "Prolongation", retra
 // Droits d'assistance (F06, US5, US9) : statut, date de fin, origine, comment les prolonger ;
 // sans droits actifs, l'assistance à l'acte. Tout est lu dans Odoo.
 export default async function Assistance() {
+  // F28 : fidélité inactive → rubrique absente, retour à Mon compte.
+  if (!(await offreActive("fidelite"))) redirect("/mon-compte");
   const { compte } = await compteCourant("/mon-compte/assistance");
   const { droits, regles, interventions, indisponible } = await assistanceDuCompte(compte.id);
   const actif = droits?.statut === "actif";

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { offreActive } from "@/domaine/offres";
 import { compteCourant } from "@/domaine/comptes/session";
 import { DemandeRefusee, peutDemander, preparerDemande } from "@/domaine/financement/demande";
 import { Card, Kicker } from "@/ui";
@@ -11,6 +13,8 @@ export const metadata: Metadata = { title: "Demander mon financement" };
 // (?depuis=panier) : équipements et coordonnées préremplis, aucun paiement en ligne.
 export default async function DemandeFinancement({ searchParams }: { searchParams: Promise<{ article?: string; depuis?: string }> }) {
   const { article, depuis } = await searchParams;
+  // F28 : financement inactif → la demande se fait sur devis depuis la page Financement.
+  if (!(await offreActive("financement"))) redirect("/financement");
   const panier = depuis === "panier";
   const retour = panier ? "/financement/demande?depuis=panier" : `/financement/demande${article ? `?article=${encodeURIComponent(article)}` : ""}`;
   const { compte } = await compteCourant(retour);

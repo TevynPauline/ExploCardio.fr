@@ -17,7 +17,7 @@ export default async function Demandes() {
   ]);
   const rubriques = [
     { href: "/admin/financements", titre: "Demandes de financement", texte: "Reçues, en étude, accordées ou refusées ; notes internes.", nouveaux: financements },
-    { href: "/admin/devis", titre: "Demandes de devis", texte: "ECG de repos, hébergement : en cours, traitées ; notes internes.", nouveaux: devis },
+    { href: "/admin/devis", titre: "Demandes de devis", texte: "ECG de repos, location au mois, accès Cloud, financement : en cours, traitées ; notes internes.", nouveaux: devis },
     { href: "/admin/demandes/messages", titre: "Messages de contact", texte: "Formulaire de contact du site : nouveaux, en cours, traités.", nouveaux: messages },
     { href: "/admin/demandes/informatique", titre: "Informatique médicale", texte: "Questionnaire « Décrire mon besoin » : à rappeler, puis transmettre à 2i.", nouveaux: informatique },
   ];

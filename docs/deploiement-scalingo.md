@@ -295,6 +295,24 @@ directement de Brevo à Scalingo.
 Les emails de commande, de facture et d'échéance réels attendront la recette Stripe (F24) :
 ils supposent des commandes enregistrées dans Odoo (F14, lots 2 et 3), sur la copie neutralisée.
 
+## Offres activables (F28)
+
+Back-office › Paramètres › **Offres du site** : cinq interrupteurs, administrateur seul,
+journalisés.
+
+| Offre | Inactive : ce que voit le médecin |
+|---|---|
+| Location au mois | Offre et prix présentés, bouton « Demander un devis » |
+| Accès aux logiciels Cloud | Offre et prix présentés, bouton « Demander un devis » |
+| Financement | Page présentée, bouton « Demander un devis », sans mensualités |
+| Fidélité, bons d'achat, droits d'assistance | Aucune mention, aucun calcul |
+| Prélèvement SEPA | Carte bancaire seule |
+
+Tant qu'un interrupteur n'a jamais été enregistré, il vaut **actif** sur le site de
+démonstration et **inactif** sur les sites de recette et de production : rien à régler pour
+ouvrir le 4 janvier. Pour ouvrir une offre plus tard, cocher sa case et enregistrer : l'effet
+est immédiat. Les demandes de devis arrivent dans Demandes › Demandes de devis.
+
 ## Site de recette (F14) : les produits réels d'Odoo, avant l'ouverture
 
 Deuxième site, **distinct de la démonstration** : il lit les produits de la **vraie base Odoo**

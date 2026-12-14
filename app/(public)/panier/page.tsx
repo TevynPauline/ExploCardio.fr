@@ -25,6 +25,9 @@ import { TotauxAbonnement, TotauxAchat } from "@/ui/commande/Totaux";
 import { FilAriane } from "@/ui/FilAriane";
 import { MentionMetropole } from "@/ui/commande/MentionMetropole";
 import { BoutonDevis } from "@/ui/commande/BoutonDevis";
+import { OffresRetirees } from "@/ui/offres/OffresRetirees";
+import { BoutonDemandeDevis } from "@/ui/offres/BoutonDemandeDevis";
+import { lireOffres } from "@/domaine/offres";
 
 export const metadata: Metadata = { title: "Panier" };
 
@@ -47,6 +50,7 @@ export default async function Panier({ searchParams }: { searchParams: Promise<{
         <Kicker>Panier</Kicker>
         <h1 id={ID_TITRE_PANIER} tabIndex={-1} className="text-display font-light">Votre panier est vide</h1>
         <AnnonceRetrait />
+        <OffresRetirees lignes={detail?.offresRetirees ?? []} />
         {avis ? <p role="status" className="ec-box--info p-4">{avis}</p> : null}
         <p><Link href="/catalogue" className="ec-btn ec-btn--primary">Découvrir le catalogue</Link></p>
       </div>
@@ -57,13 +61,13 @@ export default async function Panier({ searchParams }: { searchParams: Promise<{
   const variantes = new Map(catalogue.entrees.flatMap((e) => e.article.variantes.map((v) => [v.defaultCode, v] as const)));
   const achats = detail.lignes.filter((l) => l.formule === "achat");
   const locations = detail.lignes.filter((l) => l.formule === "mise_a_disposition");
-  const financables = await codesFinancables(achats.map((l) => l.defaultCode));
+  const [financables, offres] = await Promise.all([codesFinancables(achats.map((l) => l.defaultCode)), lireOffres()]);
   const [obligatoires, possedes] = await Promise.all([kitsObligatoires(detail.panierId, compte?.id ?? null), kitsDejaPossedes(detail.panierId, compte?.id ?? null)]);
   const noms = possedes.length ? await lireNoms() : {};
   // F06 : gains de la commande et bons d'achat utilisables (compte validé seulement).
   const [gains, cagnotte, bonsActifs, panierSite] = await Promise.all([
-    achats.length ? gainsDuPanier(detail.panierId, compte?.id ?? null) : null,
-    compte?.statut === "valide" ? cagnotteDuCompte(compte.id) : null,
+    achats.length && offres.fidelite ? gainsDuPanier(detail.panierId, compte?.id ?? null) : null,
+    compte?.statut === "valide" && offres.fidelite ? cagnotteDuCompte(compte.id) : null,
     bonsAuPanierActifs(),
     dbSite().panier.findUnique({ where: { id: detail.panierId } }),
   ]);
@@ -109,6 +113,7 @@ export default async function Panier({ searchParams }: { searchParams: Promise<{
         <Kicker>Panier</Kicker>
         <h1 id={ID_TITRE_PANIER} tabIndex={-1} className="text-display font-light">Votre panier</h1>
         <AnnonceRetrait />
+        <OffresRetirees lignes={detail?.offresRetirees ?? []} />
         {modeDuSite() === "demo" ? <p className="text-small text-muted">Version de démonstration : aucun paiement réel.</p> : null}
       </div>
       {avis ? <p role="status" className="ec-box--info p-4">{avis}</p> : null}
@@ -191,7 +196,8 @@ export default async function Panier({ searchParams }: { searchParams: Promise<{
           <Link href="/commande/adresses" className="ec-btn ec-btn--primary">Commander</Link>
         )}
         {!detail.bloquant && !detail.devisRef ? <BoutonDevis connecte={Boolean(compte)} /> : null}
-        {financables.size ? <Link href="/financement/demande?depuis=panier" className="ec-btn ec-btn--secondary">Demander mon financement</Link> : null}
+        {financables.size && offres.financement ? <Link href="/financement/demande?depuis=panier" className="ec-btn ec-btn--secondary">Demander mon financement</Link> : null}
+        {financables.size && !offres.financement ? <BoutonDemandeDevis sujet="financement" identifiant="panier-financement" variante="secondaire" /> : null}
         <Link href="/catalogue" className="inline-flex min-h-11 items-center">Continuer mes achats</Link>
       </div>
       <MentionMetropole />

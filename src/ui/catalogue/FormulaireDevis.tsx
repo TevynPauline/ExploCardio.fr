@@ -8,10 +8,28 @@ import { Champ } from "../Champ";
 
 type Prerempli = { nom: string; email: string; telephone: string; cabinet: string };
 
-/** « Vous cherchez un autre modèle ? » (F03, US7) : saisie conservée en cas d'erreur. */
-export function FormulaireDevis({ jeton, prerempli, sujet = "ecg" }: { jeton: string; prerempli: Prerempli; sujet?: "ecg" | "hebergement" }) {
+export type SujetFormulaireDevis = "ecg" | "hebergement" | "location" | "cloud" | "financement";
+
+/**
+ * « Vous cherchez un autre modèle ? » (F03, US7) : saisie conservée en cas d'erreur. F28 : sujets
+ * location, Cloud et financement, besoin prérempli, identifiants préfixés (plusieurs formulaires
+ * sur une même page).
+ */
+export function FormulaireDevis({
+  jeton,
+  prerempli,
+  sujet = "ecg",
+  besoin = "",
+  prefixe = "devis",
+}: {
+  jeton: string;
+  prerempli: Prerempli;
+  sujet?: SujetFormulaireDevis;
+  besoin?: string;
+  prefixe?: string;
+}) {
   const hebergement = sujet === "hebergement";
-  const initial: EtatDevis = { statut: "initial", erreurs: {}, saisie: { besoin: "", message: "", ...prerempli } };
+  const initial: EtatDevis = { statut: "initial", erreurs: {}, saisie: { besoin, message: "", ...prerempli } };
   const [etat, action, enCours] = useActionState(actionDemandeDevis, initial);
   const message = useRef<HTMLParagraphElement>(null);
   const e = etat.erreurs;
@@ -44,26 +62,26 @@ export function FormulaireDevis({ jeton, prerempli, sujet = "ecg" }: { jeton: st
           {etat.statut === "refuse" && "Votre demande n'a pas pu être envoyée. Patientez quelques secondes puis réessayez."}
         </p>
       ) : null}
-      <Champ id="besoin" name="besoin" libelle={hebergement ? "Votre besoin (logiciels utilisés, nombre de médecins…)" : "Modèle recherché ou besoin"} required defaultValue={etat.saisie.besoin} erreur={e.besoin} />
+      <Champ id={prefixe === "devis" ? "besoin" : `${prefixe}-besoin`} name="besoin" libelle={hebergement ? "Votre besoin (logiciels utilisés, nombre de médecins…)" : "Modèle recherché ou besoin"} required defaultValue={etat.saisie.besoin} erreur={e.besoin} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Champ id="devis-nom" name="nom" libelle="Nom" autoComplete="name" required defaultValue={etat.saisie.nom} erreur={e.nom} />
-        <Champ id="devis-email" name="email" type="email" libelle="Email" autoComplete="email" required defaultValue={etat.saisie.email} erreur={e.email} />
-        <Champ id="devis-telephone" name="telephone" type="tel" libelle="Téléphone (facultatif)" autoComplete="tel" defaultValue={etat.saisie.telephone} erreur={e.telephone} />
-        <Champ id="devis-cabinet" name="cabinet" libelle="Cabinet (facultatif)" autoComplete="organization" defaultValue={etat.saisie.cabinet} />
+        <Champ id={`${prefixe}-nom`} name="nom" libelle="Nom" autoComplete="name" required defaultValue={etat.saisie.nom} erreur={e.nom} />
+        <Champ id={`${prefixe}-email`} name="email" type="email" libelle="Email" autoComplete="email" required defaultValue={etat.saisie.email} erreur={e.email} />
+        <Champ id={`${prefixe}-telephone`} name="telephone" type="tel" libelle="Téléphone (facultatif)" autoComplete="tel" defaultValue={etat.saisie.telephone} erreur={e.telephone} />
+        <Champ id={`${prefixe}-cabinet`} name="cabinet" libelle="Cabinet (facultatif)" autoComplete="organization" defaultValue={etat.saisie.cabinet} />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="devis-message" className="text-small font-medium text-ink">Précisions (facultatif)</label>
-        <p id="devis-message-aide" className="text-small text-muted">N’indiquez aucune donnée concernant vos patients.</p>
+        <label htmlFor={`${prefixe}-message`} className="text-small font-medium text-ink">Précisions (facultatif)</label>
+        <p id={`${prefixe}-message-aide`} className="text-small text-muted">N’indiquez aucune donnée concernant vos patients.</p>
         <textarea
-          id="devis-message"
+          id={`${prefixe}-message`}
           name="message"
           rows={4}
           defaultValue={etat.saisie.message}
           aria-invalid={e.message ? true : undefined}
-          aria-describedby={["devis-message-aide", e.message ? "devis-message-erreur" : null].filter(Boolean).join(" ")}
+          aria-describedby={[`${prefixe}-message-aide`, e.message ? `${prefixe}-message-erreur` : null].filter(Boolean).join(" ")}
           className="w-full min-w-0 rounded-sm border border-muted bg-surface p-3 text-ink"
         />
-        {e.message ? <p id="devis-message-erreur" className="text-small font-medium text-ink">{e.message}</p> : null}
+        {e.message ? <p id={`${prefixe}-message-erreur`} className="text-small font-medium text-ink">{e.message}</p> : null}
       </div>
       <p className="text-small text-muted">
         Vos coordonnées servent uniquement à vous répondre. Voir notre <Link href="/confidentialite">politique de confidentialité</Link>.

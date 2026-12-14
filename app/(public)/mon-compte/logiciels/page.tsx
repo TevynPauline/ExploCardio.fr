@@ -9,6 +9,8 @@ import { cheminsDesFiches } from "@/domaine/catalogue/lecture";
 import { prixTtc } from "@/domaine/catalogue/prix";
 import { compteCourant } from "@/domaine/comptes/session";
 import { ContactWhatsApp } from "@/ui/contact/ContactWhatsApp";
+import { offreActive } from "@/domaine/offres";
+import { BoutonDemandeDevis } from "@/ui/offres/BoutonDemandeDevis";
 import { euros } from "@/lib/montants";
 import { lireParametre } from "@/lib/parametres";
 import { Card, Kicker, Retour } from "@/ui";
@@ -42,13 +44,14 @@ async function offresLogiciels() {
 export default async function Logiciels({ searchParams }: { searchParams: Promise<{ ok?: string; erreur?: string }> }) {
   const { compte } = await compteCourant("/mon-compte/logiciels");
   const r = await searchParams;
-  const [acces, abonnements, offres, url, aide, chemins] = await Promise.all([
+  const [acces, abonnements, offres, url, aide, chemins, cloud] = await Promise.all([
     accesDuCompte(compte.id),
     abonnementsLogicielsDuCompte(compte.id).catch(() => []),
     offresLogiciels(),
     lireParametre("cloud.url_plateforme"),
     lireParametre("cloud.aide_premiere_connexion"),
     cheminsDesFiches(),
+    offreActive("cloud"),
   ]);
   const ouverts = acces.filter((a) => a.etat !== "ferme");
   const fermes = acces.filter((a) => a.etat === "ferme");
@@ -89,7 +92,7 @@ export default async function Logiciels({ searchParams }: { searchParams: Promis
                       Accéder à la plateforme<span className="sr-only"> (nouvel onglet)</span>
                     </a>
                   ) : null}
-                  {a.origine === "periode_incluse" && a.etat === "actif" && a.finPrevue && peutSouscrire ? (
+                  {a.origine === "periode_incluse" && a.etat === "actif" && a.finPrevue && peutSouscrire && cloud ? (
                     <form action={actionSouscrireLogiciel}>
                       <input type="hidden" name="logiciel" value={a.logiciel} />
                       <button type="submit" className="ec-btn ec-btn--secondary">Poursuivre avec l’abonnement</button>
@@ -132,7 +135,10 @@ export default async function Logiciels({ searchParams }: { searchParams: Promis
                 <p>
                   <strong>{euros(prixTtc(o.prixHt, 20))} TTC par mois</strong> <span className="text-small text-muted">soit {euros(o.prixHt)} HT par mois, sans engagement</span>
                 </p>
-                {peutSouscrire ? (
+                {!cloud ? (
+                  // F28 : accès Cloud sur devis tant que l'offre n'est pas ouverte en ligne.
+                  <BoutonDemandeDevis sujet="cloud" article={{ nom: o.nom, reference: o.defaultCode }} identifiant={`logiciel-${o.defaultCode}`} />
+                ) : peutSouscrire ? (
                   <form action={actionSouscrireLogiciel}>
                     <input type="hidden" name="logiciel" value={o.defaultCode} />
                     <button type="submit" className="ec-btn ec-btn--primary">Souscrire l’abonnement</button>

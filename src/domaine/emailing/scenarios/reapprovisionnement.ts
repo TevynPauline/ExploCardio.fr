@@ -1,3 +1,4 @@
+import { offreActive } from "@/domaine/offres";
 import type { Envoi } from "@generated/site/client";
 import { registre } from "@/connecteurs/registre";
 import { estErreurConnecteur } from "@/connecteurs/erreurs";
@@ -150,7 +151,8 @@ export async function rendre(envoi: Envoi, maintenant = new Date()): Promise<Ema
   if (!v || !v.articles.length) throw new Error("Relance sans article.");
   const odoo = registre.odoo();
   const prix = new Map((await odoo.catalogue.lirePrixClient(v.partenaireRef, v.articles.map((a) => a.code))).map((p) => [p.defaultCode, p.prixHt]));
-  const gains = await odoo.fidelite.estimerGains(v.partenaireRef, v.articles.map((a) => ({ defaultCode: a.code, quantite: a.quantite }))).catch(() => null);
+  // F28 (FR-010) : aucune mention de bons ni d'assistance quand la fidélité est inactive.
+  const gains = (await offreActive("fidelite")) ? await odoo.fidelite.estimerGains(v.partenaireRef, v.articles.map((a) => ({ defaultCode: a.code, quantite: a.quantite }))).catch(() => null) : null;
   return emailsEmailing.reapprovisionnement({
     articles: v.articles.map((a) => {
       const ref = v.catalogue.get(a.code)!;

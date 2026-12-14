@@ -5,6 +5,8 @@ import { offresDepannage } from "@/domaine/location/offre";
 import { Prix } from "@/ui/catalogue/Prix";
 import { AppelContact } from "@/ui/AppelContact";
 import { PagePresentation } from "@/ui/PagePresentation";
+import { offreActive } from "@/domaine/offres";
+import { BoutonDemandeDevis } from "@/ui/offres/BoutonDemandeDevis";
 
 export const metadata: Metadata = { title: "Mise à disposition — Dépannage express" };
 // Date de livraison et parc lus à chaque affichage (SC-006).
@@ -13,7 +15,7 @@ export const dynamic = "force-dynamic";
 // « Dépannage express » (F05, US1, FR-005) : équipements proposés en mise à disposition, prix
 // du premier mois et des mois suivants (HT puis TTC), date de livraison la plus proche.
 export default async function MiseADisposition() {
-  const { offres, indisponible, heureLimite } = await offresDepannage();
+  const [{ offres, indisponible, heureLimite }, location] = await Promise.all([offresDepannage(), offreActive("location")]);
   return (
     <PagePresentation
       texte="mise-a-disposition"
@@ -22,10 +24,18 @@ export default async function MiseADisposition() {
         <>
           <section id="depannage-express" aria-labelledby="titre-depannage" className="flex scroll-mt-24 flex-col gap-4">
             <h2 id="titre-depannage" className="text-h2 font-light">Équipements disponibles en dépannage</h2>
-            <p className="max-w-2xl">
-              Un appareil en panne ? Recevez un équipement prêt à l’emploi, sans engagement : commandé un jour ouvré avant {heureLimite}, il est expédié le
-              jour même. Livraison prévue le lendemain, sous réserve de disponibilité et des délais du transporteur.
-            </p>
+            {location ? (
+              <p className="max-w-2xl">
+                Un appareil en panne ? Recevez un équipement prêt à l’emploi, sans engagement : commandé un jour ouvré avant {heureLimite}, il est expédié le
+                jour même. Livraison prévue le lendemain, sous réserve de disponibilité et des délais du transporteur.
+              </p>
+            ) : (
+              // F28 : location au mois sur devis tant que l'offre n'est pas ouverte en ligne.
+              <p className="max-w-2xl">
+                Un appareil en panne ? Nous vous proposons un équipement prêt à l’emploi, sans engagement. Demandez un devis : nous vous répondons rapidement avec
+                une date de livraison.
+              </p>
+            )}
             {indisponible ? (
               <p role="status" className="ec-box--info p-4">
                 Les disponibilités sont momentanément indisponibles. Réessayez dans quelques instants ou contactez-nous.
@@ -42,9 +52,11 @@ export default async function MiseADisposition() {
                       {o.configuration ? <span className="block text-body font-normal text-muted">{o.configuration}</span> : null}
                     </h3>
                   </div>
-                  <p className={o.lendemain ? "font-semibold text-ink" : ""}>
-                    {o.lendemain ? `Livraison prévue demain, ${libelleJour(o.premiereDate)}` : `Première livraison possible : ${libelleJour(o.premiereDate)}`}
-                  </p>
+                  {location ? (
+                    <p className={o.lendemain ? "font-semibold text-ink" : ""}>
+                      {o.lendemain ? `Livraison prévue demain, ${libelleJour(o.premiereDate)}` : `Première livraison possible : ${libelleJour(o.premiereDate)}`}
+                    </p>
+                  ) : null}
                   <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
                     <dt>Premier mois</dt>
                     <dd className="text-right">
@@ -63,9 +75,22 @@ export default async function MiseADisposition() {
                     </ul>
                   ) : null}
                   <p className="text-small text-muted">Sans engagement : résiliable à tout moment depuis votre compte.</p>
-                  <Link href={o.chemin} className="ec-btn ec-btn--primary mt-auto self-start" aria-label={`Choisir ${o.nom}${o.configuration ? ` (${o.configuration})` : ""}`}>
-                    Choisir
-                  </Link>
+                  {location ? (
+                    <Link href={o.chemin} className="ec-btn ec-btn--primary mt-auto self-start" aria-label={`Choisir ${o.nom}${o.configuration ? ` (${o.configuration})` : ""}`}>
+                      Choisir
+                    </Link>
+                  ) : (
+                    <div className="mt-auto flex flex-col gap-2">
+                      <BoutonDemandeDevis
+                        sujet="location"
+                        article={{ nom: `${o.nom}${o.configuration ? ` (${o.configuration})` : ""}`, reference: o.defaultCode }}
+                        identifiant={`mad-${o.defaultCode}`}
+                      />
+                      <Link href={o.chemin} className="inline-flex min-h-11 items-center self-start font-medium">
+                        Voir la fiche
+                      </Link>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

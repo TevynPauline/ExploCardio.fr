@@ -3,6 +3,8 @@ import { registre } from "@/connecteurs/registre";
 import { estErreurConnecteur } from "@/connecteurs/erreurs";
 import { dbSite } from "@/lib/db/site";
 import type { FormulePanier, LignePanier, Panier } from "@generated/site/client";
+import { estOffreInactive, exigerOffre, lireOffres } from "@/domaine/offres";
+import { logicielsDes } from "@/domaine/cloud/abonnement";
 
 // Panier minimal (F03, D1, R6) : F03 enregistre les lignes ; F04 livrera la modification, la
 // fusion à la connexion et la commande. Le prix et la disponibilité sont relus dans Odoo au
@@ -22,7 +24,7 @@ export type LigneAAjouter = {
 
 export type ResultatAjout =
   | { ok: true; prixHt: number; tauxTva: number; prixAChange: boolean; delaiJours: number | null; kit?: { nom: string; ajoute: boolean; possede: boolean } | null }
-  | { ok: false; motif: "quantite" | "introuvable" | "formule" | "indisponible" | "service" | "identite"; message: string };
+  | { ok: false; motif: "quantite" | "introuvable" | "formule" | "indisponible" | "service" | "identite" | "offre"; message: string };
 
 export const QUANTITE_MAX = 999;
 /** Cookie du panier d'un visiteur : nécessaire au service, déclaré dans la page Cookies. */
@@ -55,6 +57,7 @@ const MESSAGES = {
   indisponible: "Ce produit est indisponible pour le moment. Contactez-nous : nous vous proposerons une solution.",
   service: "Nous ne pouvons pas vérifier le prix et la disponibilité pour le moment. Réessayez dans quelques instants.",
   identite: "Votre panier n'a pas pu être retrouvé. Rechargez la page et réessayez.",
+  offre: "Cette offre se demande sur devis pour le moment.",
 } as const;
 
 function refus(motif: keyof typeof MESSAGES): ResultatAjout {
@@ -85,6 +88,15 @@ export async function ajouterAuPanier(identite: IdentitePanier, ligne: LigneAAjo
     if (ligne.formule === "achat" && !article.formules.includes("achat")) return refus("formule");
     if (ligne.formule === "mise_a_disposition" && (!article.formules.includes("mise_a_disposition") || !variante.offreMiseADisposition)) {
       return refus("formule");
+    }
+    // F28 (FR-008) : location au mois ou abonnement Cloud d'une offre inactive → sur devis.
+    if (ligne.formule === "mise_a_disposition") {
+      try {
+        await exigerOffre(article.type === "logiciel" ? "cloud" : "location", `panier:${ligne.defaultCode}`);
+      } catch (e) {
+        if (estOffreInactive(e)) return refus("offre");
+        throw e;
+      }
     }
     const [dispo] = await odoo.stock.lireDisponibilite([ligne.defaultCode]);
     const etat = ligne.formule === "achat" ? dispo?.achat : dispo?.miseADisposition;
@@ -126,6 +138,24 @@ export async function ajouterAuPanier(identite: IdentitePanier, ligne: LigneAAjo
 
 export async function lignesPanier(panierId: string): Promise<LignePanier[]> {
   return dbSite().lignePanier.findMany({ where: { panierId }, orderBy: { ajouteLe: "asc" } });
+}
+
+export type LigneRetiree = { defaultCode: string; sujet: "location" | "cloud" };
+
+/**
+ * F28 (FR-009) : une location au mois ou un abonnement Cloud dont l'offre est devenue inactive
+ * quitte le panier ; le médecin en est informé et peut demander un devis.
+ */
+export async function retirerOffresInactives(panierId: string): Promise<LigneRetiree[]> {
+  const offres = await lireOffres();
+  if (offres.location && offres.cloud) return [];
+  const lignes = await dbSite().lignePanier.findMany({ where: { panierId, formule: "mise_a_disposition" } });
+  if (!lignes.length) return [];
+  const logiciels = await logicielsDes(lignes);
+  const sujet = (code: string) => (logiciels.has(code) ? "cloud" : "location") as LigneRetiree["sujet"];
+  const retirees = lignes.filter((l) => !offres[sujet(l.defaultCode)]);
+  if (retirees.length) await dbSite().lignePanier.deleteMany({ where: { id: { in: retirees.map((l) => l.id) } } });
+  return retirees.map((l) => ({ defaultCode: l.defaultCode, sujet: sujet(l.defaultCode) }));
 }
 
 /** Tâche quotidienne : paniers de visiteurs inactifs depuis 30 jours (les lignes suivent). */

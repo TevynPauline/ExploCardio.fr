@@ -1,3 +1,4 @@
+import { offreActive } from "@/domaine/offres";
 import { traiterFile } from "./index";
 
 // Travailleurs de la file d'attente, démarrés avec le serveur (instrumentation.ts).
@@ -60,13 +61,14 @@ export async function demarrerTravailleurs() {
   await boss.schedule("suivi-fidelite", "*/5 * * * *");
   await boss.work("suivi-fidelite", async () => {
     const { suivreFidelite } = await import("@/domaine/fidelite/suivi");
-    await suivreFidelite();
+    // F28 (FR-010) : aucun calcul de fidélité quand l'offre est inactive.
+    if (await offreActive("fidelite")) await suivreFidelite();
   });
   await boss.createQueue("rappels-fidelite").catch(() => undefined);
   await boss.schedule("rappels-fidelite", "0 8 * * *");
   await boss.work("rappels-fidelite", async () => {
     const { envoyerRappelsFidelite } = await import("@/domaine/fidelite/rappels");
-    await envoyerRappelsFidelite();
+    if (await offreActive("fidelite")) await envoyerRappelsFidelite();
   });
   // F12 : échéances des accès Cloud (délai de grâce, fermeture, rappels, alertes), toutes les heures.
   await boss.createQueue("acces-cloud").catch(() => undefined);

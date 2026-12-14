@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { compteConnecte } from "@/domaine/comptes/session";
+import { exigerOffre } from "@/domaine/offres";
 import {
   ajouterAuPanier,
   appliquerCodePromo,
@@ -75,6 +76,8 @@ export async function actionCodePromo(code: string): Promise<void> {
 }
 
 export async function actionUtiliserBons(utiliser: boolean, montantHt: number | null = null): Promise<void> {
+  // F28 (FR-010) : aucun bon quand la fidélité est inactive.
+  if (utiliser) await exigerOffre("fidelite", "action:utiliser-bons");
   const montant = typeof montantHt === "number" && Number.isFinite(montantHt) ? Math.round(montantHt) : null;
   await utiliserBons(await identiteCourante(), Boolean(utiliser), montant);
 }
@@ -88,6 +91,7 @@ export async function actionNombreArticles(): Promise<number> {
 
 /** Assistance à l'acte (F06, US9, D5) : une intervention au panier, pour un client sans droits actifs. */
 export async function actionAcheterAssistance(): Promise<void> {
+  await exigerOffre("fidelite", "action:acheter-assistance");
   const { ARTICLE_ASSISTANCE_ACTE, peutAcheterAssistance } = await import("@/domaine/fidelite/droits");
   const compte = await compteConnecte();
   if (!compte) redirect("/connexion?retour=/mon-compte/assistance");

@@ -7,6 +7,7 @@ import { Kicker, Retour } from "@/ui";
 import { Etapes } from "@/ui/commande/Etapes";
 import { RefusTunnel } from "@/ui/commande/RefusTunnel";
 import { chargerCommande } from "../charger";
+import { offreActive } from "@/domaine/offres";
 
 export const metadata: Metadata = { title: "Commande — paiement" };
 
@@ -37,6 +38,8 @@ export default async function Paiement({ searchParams }: { searchParams: Promise
   const achat = lignes.some((l) => l.formule === "achat");
   const abonnement = lignes.some((l) => l.formule === "mise_a_disposition");
   const virement = achat && !avecAssistanceActe(lignes) && (await virementDisponible());
+  // F28 (FR-011) : prélèvement SEPA proposé seulement si l'offre est active.
+  const sepa = await offreActive("sepa");
   // Mode de livraison des achats et date de chaque mise à disposition choisis à l'étape précédente.
   const dates = (commande.datesLivraisonMad ?? {}) as Record<string, string>;
   // F12 : un abonnement logiciel n'a pas de date de livraison.
@@ -62,8 +65,8 @@ export default async function Paiement({ searchParams }: { searchParams: Promise
         {abonnement ? (
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-2 font-semibold text-ink">Échéances de la mise à disposition</legend>
-            <Choix nom="abonnement" valeur="carte" titre="Carte bancaire" texte="Le premier mois est payé à la commande, puis chaque mois." coche={commande.moyenAbonnement !== "sepa"} />
-            <Choix nom="abonnement" valeur="sepa" titre="Prélèvement SEPA" texte="Le premier mois est payé à la commande, puis prélevé chaque mois." coche={commande.moyenAbonnement === "sepa"} />
+            <Choix nom="abonnement" valeur="carte" titre="Carte bancaire" texte="Le premier mois est payé à la commande, puis chaque mois." coche={!sepa || commande.moyenAbonnement !== "sepa"} />
+            {sepa ? <Choix nom="abonnement" valeur="sepa" titre="Prélèvement SEPA" texte="Le premier mois est payé à la commande, puis prélevé chaque mois." coche={commande.moyenAbonnement === "sepa"} /> : null}
           </fieldset>
         ) : null}
         <div>

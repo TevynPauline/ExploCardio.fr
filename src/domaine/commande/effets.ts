@@ -10,6 +10,7 @@ import { alerterEquipe, emailDuCompte, envoyer, envoyerConfirmation } from "./no
 import { retirerDuPanier } from "./panier-commande";
 import { libererAppareils, libererReservation, reservationsDe } from "./paiement";
 import { adressesDe, lignesAchatPourOdoo, lignesDe } from "./tunnel";
+import { lireOffres } from "@/domaine/offres";
 
 // Effets des événements de paiement (F04, R4, R5) : chaque événement est traité une seule fois
 // (F11) et chaque création dans Odoo est idempotente (clé = commande du site) : un paiement
@@ -73,15 +74,19 @@ export async function enregistrerAchat(commande: CommandeSite): Promise<boolean>
       data: { etatAchat: "payee", odooCommandeRef: ref, reservationRef: null, echecsEnregistrement: 0 },
     });
     if (lignes.some((l) => l.offerte)) await confirmerCadeauRemis({ ...compte, email: compte.utilisateur.email }, ref);
+    // F28 : règles de fidélité et périodes Cloud incluses seulement si ces offres sont actives.
+    const offres = await lireOffres();
     try {
-      await registre.odoo().fidelite.appliquerRegles(ref);
+      if (offres.fidelite) await registre.odoo().fidelite.appliquerRegles(ref);
     } catch (e) {
       if (!estErreurConnecteur(e)) throw e;
     }
     await envoyerConfirmation(c);
     // F12 : logiciel Cloud inclus à l'achat (période incluse, FR-006).
-    const { ouvrirPeriodesIncluses } = await import("../cloud/declencheurs");
-    await ouvrirPeriodesIncluses(ref);
+    if (offres.cloud) {
+      const { ouvrirPeriodesIncluses } = await import("../cloud/declencheurs");
+      await ouvrirPeriodesIncluses(ref);
+    }
     await retirerDuPanier(c, "achat");
     await journal("commande.enregistree", ref, { commande: c.ref, paiement: c.paiementRef });
     await terminerSiComplete(c.id);

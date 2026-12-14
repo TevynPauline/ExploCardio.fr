@@ -7,6 +7,7 @@ import { confirmerCadeauRemis } from "../comptes/bienvenue";
 import { envoyerConfirmation, ribDuSite } from "./notifications";
 import { retirerDuPanier } from "./panier-commande";
 import { SaisieInvalide, adressesDe, lignesAchatPourOdoo, lignesDe, verifierAvantPaiement } from "./tunnel";
+import { estOffreInactive, exigerOffre, offreActive } from "@/domaine/offres";
 
 // Lancement du paiement (F04, R4 à R6) : stock réservé dans Odoo avant de payer (cas limite
 // « dernier exemplaire ») ; une seule session par tentative (FR-023 : jamais deux débits) ;
@@ -89,6 +90,16 @@ async function reserverAppareils(commande: CommandeSite, tentative: number): Pro
 
 /** Session d'abonnement (premier mois + prélèvement mensuel), après l'achat d'un panier mixte. */
 async function lancerAbonnement(commande: CommandeSite): Promise<Lancement> {
+  // F28 (FR-008) : aucune session d'abonnement pour une offre inactive, rien dans Stripe ni Odoo.
+  const mad = lignesDe(commande).filter((l) => l.formule === "mise_a_disposition");
+  const logicielsMad = await logicielsDesLignes(mad);
+  try {
+    if (mad.some((l) => !logicielsMad.has(l.defaultCode))) await exigerOffre("location", `paiement:${commande.ref}`);
+    if (mad.some((l) => logicielsMad.has(l.defaultCode))) await exigerOffre("cloud", `paiement:${commande.ref}`);
+  } catch (e) {
+    if (estOffreInactive(e)) return { type: "redirection", url: "/panier", message: e.message };
+    throw e;
+  }
   const verification = await verifierAvantPaiement(commande);
   if (!verification.ok) return { type: "redirection", url: verification.redirection, message: verification.message };
   const { compte, email, partenaireRef: partenaireConnu } = await client(commande);
@@ -133,7 +144,8 @@ async function lancerAbonnement(commande: CommandeSite): Promise<Lancement> {
         montantMensuelTtc: devis.abonnement!.moisSuivantsTtc,
         ...(debutPrelevements ? { debutPrelevements } : {}),
         elements,
-        moyens: [commande.moyenAbonnement === "sepa" ? "sepa" : "carte"],
+        // F28 (FR-011) : SEPA seulement si l'offre est active ; sinon la carte.
+        moyens: [commande.moyenAbonnement === "sepa" && (await offreActive("sepa")) ? "sepa" : "carte"],
         ...urls(commande.ref),
       },
       `${commande.ref}:abonnement:${tentative}`,

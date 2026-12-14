@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { VarianteFiche } from "@/domaine/catalogue/fiches";
 import { SLUG_FORMULE, type FormuleFiche } from "@/domaine/catalogue/formules";
 import { prixTexte } from "@/domaine/catalogue/prix";
@@ -28,6 +28,11 @@ type Props = {
   mentionFinancement: string;
   formuleInitiale: FormuleFiche | null;
   configInitiale: string | null;
+  /**
+   * F28 (FR-005) : offres inactives, « Demander un devis » préparé côté serveur à la place de la
+   * commande. Absent : l'offre est active et le parcours d'origine s'applique.
+   */
+  devis?: { location?: ReactNode; cloud?: ReactNode; financement?: ReactNode };
 };
 
 const classePilule =
@@ -37,7 +42,7 @@ function contact(motif: string) {
   return `/qui-sommes-nous?motif=${encodeURIComponent(motif)}#contact`;
 }
 
-export function SelecteurFormule({ nom, formules, variantes, contenuPackMad, mentionFinancement, formuleInitiale, configInitiale }: Props) {
+export function SelecteurFormule({ nom, formules, variantes, contenuPackMad, mentionFinancement, formuleInitiale, configInitiale, devis = {} }: Props) {
   const [formule, setFormule] = useState<FormuleFiche>(formuleInitiale && formules.includes(formuleInitiale) ? formuleInitiale : formules[0]!);
   // Sans offre de mise à disposition détaillée (logiciel Cloud), la formule mensuelle est un
   // abonnement au prix de l'article.
@@ -138,7 +143,7 @@ export function SelecteurFormule({ nom, formules, variantes, contenuPackMad, men
                   : `Kit d’accessoires requis à la première location de ce type d’appareil : ${variante.kitRequis.nom} (${prixTexte({ ht: variante.kitRequis.prixHt, tauxTva: variante.tauxTva })}), ajouté à votre panier ; vous le conservez.`}
               </p>
             ) : null}
-            {variante.livraisonMad ? (
+            {devis.location ? null : variante.livraisonMad ? (
               <p className={variante.livraisonMad.lendemain ? "font-semibold text-ink" : ""}>
                 {variante.livraisonMad.lendemain ? `Livraison prévue dès demain, ${variante.livraisonMad.libelle}` : `Première livraison possible : ${variante.livraisonMad.libelle}`}
                 <span className="block text-small font-normal text-muted">Sous réserve de disponibilité et des délais du transporteur.</span>
@@ -149,7 +154,9 @@ export function SelecteurFormule({ nom, formules, variantes, contenuPackMad, men
             <p className="text-small text-muted">
               Aucun dépôt de garantie. Valeur de remplacement : {prixTexte({ ht: variante.offreMad.valeurRemplacementHt, tauxTva: variante.tauxTva })}, facturée seulement en cas de perte ou de non-retour.
             </p>
-            {dispo && dispo.etat !== "indisponible" ? (
+            {devis.location ? (
+              devis.location
+            ) : dispo && dispo.etat !== "indisponible" ? (
               <AjoutPanier
                 key={`mad-${variante.defaultCode}`}
                 defaultCode={variante.defaultCode}
@@ -168,7 +175,9 @@ export function SelecteurFormule({ nom, formules, variantes, contenuPackMad, men
             <Prix ht={variante.offreMad?.moisSuivantsHt ?? variante.prixHt} tauxTva={variante.tauxTva} periode="/ mois" taille="grand" />
             <p className="text-small text-muted">Abonnement mensuel, sans engagement : vous arrêtez quand vous le souhaitez depuis votre compte.</p>
             {contenuPackMad ? <p>{contenuPackMad}</p> : null}
-            {logicielCloud ? (
+            {logicielCloud && devis.cloud ? (
+              devis.cloud
+            ) : logicielCloud ? (
               <>
                 <p className="text-small">Déjà inclus avec votre appareil ? Poursuivez depuis « Mes logiciels Cloud » : l’abonnement prend effet à la fin de la période incluse.</p>
                 <AjoutPanier
@@ -185,7 +194,12 @@ export function SelecteurFormule({ nom, formules, variantes, contenuPackMad, men
           </>
         ) : null}
 
-        {formule === "financement" ? (
+        {formule === "financement" && devis.financement ? (
+          <>
+            <p>Nous étudions avec vous le financement de {nom} sur la durée qui convient à votre cabinet.</p>
+            {devis.financement}
+          </>
+        ) : formule === "financement" ? (
           <>
             <p className="font-semibold text-ink">Mensualités indicatives pour {nom}{variante.configuration ? ` (${variante.configuration})` : ""}</p>
             <ul className="flex list-none flex-col gap-1 p-0">

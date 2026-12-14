@@ -1,10 +1,11 @@
-import { bonsDemandes } from "../catalogue/panier";
+import { bonsDemandes, retirerOffresInactives, type LigneRetiree } from "../catalogue/panier";
 import { registre } from "@/connecteurs/registre";
 import type { Devis, EtatDisponibilite } from "@/connecteurs/odoo/interfaces";
 import { estErreurConnecteur } from "@/connecteurs/erreurs";
 import { dbSite } from "@/lib/db/site";
 import { lireParametre } from "@/lib/parametres";
 import type { FormulePanier } from "@generated/site/client";
+import { offreActive } from "@/domaine/offres";
 
 // Panier détaillé (F04, US1, R1, R2) : les montants viennent du devis d'Odoo ; prix et
 // disponibilités sont relus à chaque affichage pour signaler tout changement depuis l'ajout.
@@ -42,6 +43,8 @@ export type PanierDetaille = {
   indisponible: boolean;
   /** La commande ne peut pas être lancée (article indisponible, Odoo injoignable, panier vide). */
   bloquant: boolean;
+  /** F28 (FR-009) : lignes retirées à cette lecture, leur offre étant passée sur devis. */
+  offresRetirees: LigneRetiree[];
 };
 
 /** Référence du partenaire d'Odoo d'un compte (liste de prix, bons d'achat). */
@@ -59,12 +62,15 @@ async function compteValideId(compteId: string | null | undefined): Promise<bool
 
 /** Bons d'achat au panier : seulement une fois F06 livré (décision D7). */
 export async function bonsAuPanierActifs(): Promise<boolean> {
+  // F28 : jamais de bons quand la fidélité est inactive.
+  if (!(await offreActive("fidelite"))) return false;
   return (await lireParametre("fidelite.bons_au_panier")) === "true";
 }
 
 export async function panierDetaille(panierId: string, compteId: string | null, modeLivraison: string | null = null): Promise<PanierDetaille> {
+  const offresRetirees = await retirerOffresInactives(panierId);
   const panier = await dbSite().panier.findUniqueOrThrow({ where: { id: panierId }, include: { lignes: { orderBy: { ajouteLe: "asc" } } } });
-  const base = { panierId, codePromo: panier.codePromo, utiliserBons: panier.utiliserBons, devisRef: panier.devisRef };
+  const base = { panierId, codePromo: panier.codePromo, utiliserBons: panier.utiliserBons, devisRef: panier.devisRef, offresRetirees };
   const brutes: LigneDetaillee[] = panier.lignes.map((l) => ({
     id: l.id,
     defaultCode: l.defaultCode,

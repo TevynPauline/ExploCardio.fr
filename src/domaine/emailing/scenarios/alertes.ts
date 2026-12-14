@@ -2,6 +2,7 @@ import type { Envoi } from "@generated/site/client";
 import { registre } from "@/connecteurs/registre";
 import type { EmailRendu } from "@/emails/rendu";
 import { dbSite } from "@/lib/db/site";
+import { offreActive } from "@/domaine/offres";
 
 // Alertes de fin des droits d'assistance et d'expiration des bons (F10, US5, FR-010) : rendues
 // par F06 au moment de la programmation ; au moment de partir, l'objet est revérifié dans Odoo.
@@ -16,6 +17,8 @@ const variable = (envoi: Envoi, nom: string) => ((envoi.variables ?? {}) as Reco
 
 export const alerteDroits = {
   async objetValide(envoi: Envoi): Promise<boolean> {
+    // F28 (FR-010) : plus aucune alerte de fidélité quand l'offre est inactive.
+    if (!(await offreActive("fidelite"))) return false;
     const ref = await partenaire(envoi);
     const fin = variable(envoi, "fin");
     if (!ref || !fin) return true;
@@ -29,6 +32,8 @@ export const alerteDroits = {
 
 export const alerteBons = {
   async objetValide(envoi: Envoi): Promise<boolean> {
+    // F28 (FR-010) : plus aucune alerte de fidélité quand l'offre est inactive.
+    if (!(await offreActive("fidelite"))) return false;
     const ref = await partenaire(envoi);
     const date = variable(envoi, "date");
     if (!ref || !date) return true;

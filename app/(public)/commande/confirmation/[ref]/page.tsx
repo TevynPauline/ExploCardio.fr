@@ -9,6 +9,7 @@ import { resultatDeCommande } from "@/domaine/fidelite/gains";
 import { euros } from "@/lib/montants";
 import { Card, Kicker } from "@/ui";
 import { ResultatCommande } from "@/ui/fidelite/Gains";
+import { offreActive } from "@/domaine/offres";
 
 export const metadata: Metadata = { title: "Commande confirmée" };
 
@@ -21,7 +22,8 @@ export default async function Confirmation({ params }: { params: Promise<{ ref: 
   const devis = c.devis as Devis | null;
   const virement = c.etatAchat === "en_attente_virement";
   const rib = virement ? await ribDuSite() : null;
-  const resultat = c.odooCommandeRef && c.etatAchat !== "sans_objet" ? await resultatDeCommande(compte.id, c.odooCommandeRef) : null;
+  // F28 : aucun résultat de fidélité quand l'offre est inactive.
+  const resultat = c.odooCommandeRef && c.etatAchat !== "sans_objet" && (await offreActive("fidelite")) ? await resultatDeCommande(compte.id, c.odooCommandeRef) : null;
   return (
     <div className="mx-auto flex max-w-page flex-col gap-6 px-4 py-10">
       <Kicker>Commande {c.odooCommandeRef ?? c.ref}</Kicker>

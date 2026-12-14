@@ -12,11 +12,19 @@ export const OBJET_DEVIS_ECG = "devis ECG de repos";
 /** F12 (FR-024) : intérêt pour l'offre « Hébergement des données de santé » en préparation. */
 export const OBJET_INTERET_HEBERGEMENT = "Hébergement des données de santé — intérêt";
 
-export type SujetDevis = "ecg" | "hebergement";
+export type SujetDevis = "ecg" | "hebergement" | "location" | "cloud" | "financement";
 const SUJETS: Record<SujetDevis, { objet: string; titre: string }> = {
   ecg: { objet: OBJET_DEVIS_ECG, titre: "Nouvelle demande de devis : ECG de repos" },
   hebergement: { objet: OBJET_INTERET_HEBERGEMENT, titre: "Intérêt pour l'hébergement des données de santé" },
+  // F28 : offres présentées sur devis tant qu'elles ne sont pas ouvertes en ligne.
+  location: { objet: "Devis location au mois", titre: "Nouvelle demande de devis : location au mois" },
+  cloud: { objet: "Devis accès Cloud", titre: "Nouvelle demande de devis : accès Cloud" },
+  financement: { objet: "Devis financement", titre: "Nouvelle demande de devis : financement" },
 };
+
+export function estSujetDevis(v: string): v is SujetDevis {
+  return v in SUJETS;
+}
 
 export type SaisieDevis = { besoin: string; nom: string; email: string; telephone: string; cabinet: string; message: string };
 export type ErreursDevis = Partial<Record<keyof SaisieDevis, string>>;

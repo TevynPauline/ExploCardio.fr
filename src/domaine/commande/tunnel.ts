@@ -14,6 +14,7 @@ import { datesProposees, estLendemain, libelleJour } from "../location/calendrie
 import { lireReglesLivraison, premiereDatePour } from "../location/offre";
 import { panierPour, lignesPanier } from "../catalogue/panier";
 import { partenaireDuCompte } from "./devis";
+import { offreActive } from "@/domaine/offres";
 
 // Tunnel de commande (F04, US2, R3) : la commande du site garde l'étape et les saisies pour
 // reprendre sans ressaisie ; elle porte la référence et la clé d'idempotence du paiement.
@@ -255,6 +256,8 @@ export async function choisirPaiement(commande: CommandeSite, achat: MoyenPaieme
   if (achat === "virement" && !(await virementDisponible())) e.achat = "Le virement n'est pas proposé pour le moment : choisissez la carte bancaire.";
   if (achat === "virement" && avecAssistanceActe(lignes)) e.achat = "L'assistance à l'acte se règle par carte bancaire.";
   if (lignes.some((l) => l.formule === "mise_a_disposition") && (!abonnement || abonnement === "virement")) e.abonnement = "Choisissez la carte bancaire ou le prélèvement SEPA.";
+  // F28 (FR-011) : SEPA inactif → la carte, sans erreur à corriger.
+  if (abonnement === "sepa" && !(await offreActive("sepa"))) abonnement = "carte";
   if (Object.keys(e).length) throw new SaisieInvalide(e);
   return dbSite().commandeSite.update({
     where: { id: commande.id },
