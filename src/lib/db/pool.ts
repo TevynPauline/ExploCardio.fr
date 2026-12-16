@@ -7,3 +7,18 @@ export function tailleDuGroupe(): number {
   if (Number.isInteger(reglee) && reglee > 0) return reglee;
   return process.env.NEXT_PHASE === "phase-production-build" ? 2 : 5;
 }
+
+/**
+ * Réglages communs des groupes de connexions du site : une connexion introuvable en 10 s échoue
+ * au lieu de bloquer la page indéfiniment ; les connexions inactives sont rendues au bout de 30 s
+ * et les connexions mortes (coupure réseau, maintenance de la base) sont détectées.
+ */
+export function optionsDuGroupe(connectionString: string) {
+  return {
+    connectionString,
+    max: tailleDuGroupe(),
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 30_000,
+    keepAlive: true,
+  };
+}

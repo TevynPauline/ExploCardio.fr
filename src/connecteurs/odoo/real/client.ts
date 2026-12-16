@@ -23,6 +23,8 @@ export type OptionsClient = {
 type OptionsLecture = { contexte?: Record<string, unknown>; limite?: number; ordre?: string };
 
 const DELAI_MS = 10_000;
+/** PDF servi par le portail Odoo : plus lourd qu'un appel d'API. */
+const DELAI_TELECHARGEMENT_MS = 30_000;
 const ATTENTES_REPRISE = [500, 2_000];
 const STATUTS_TEMPORAIRES = new Set([429, 502, 503, 504]);
 
@@ -55,22 +57,31 @@ export class ClientOdoo {
     const controleur = new AbortController();
     const minuterie = setTimeout(() => controleur.abort(), this.options.delaiMs ?? DELAI_MS);
     let reponse: Response;
+    let corps: { result?: unknown; error?: { data?: { name?: string; message?: string }; message?: string } };
+    // Le délai couvre aussi la lecture du corps : une réponse qui traîne ne bloque pas le serveur.
     try {
-      reponse = await this.fetch(`${this.options.url.replace(/\/+$/, "")}/jsonrpc`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: { service, method: methode, args }, id: 1 }),
-        signal: controleur.signal,
-      });
-    } catch (e) {
-      const delai = e instanceof Error && e.name === "AbortError";
-      throw new ErreurTemporaire(delai ? "delai_depasse" : "reseau");
+      try {
+        reponse = await this.fetch(`${this.options.url.replace(/\/+$/, "")}/jsonrpc`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: { service, method: methode, args }, id: 1 }),
+          signal: controleur.signal,
+        });
+      } catch (e) {
+        const delai = e instanceof Error && e.name === "AbortError";
+        throw new ErreurTemporaire(delai ? "delai_depasse" : "reseau");
+      }
+      if (STATUTS_TEMPORAIRES.has(reponse.status)) throw new ErreurTemporaire(`http_${reponse.status}`);
+      if (!reponse.ok) throw this.indisponible({ cause: "http", statut: reponse.status });
+      try {
+        corps = (await reponse.json()) as typeof corps;
+      } catch (e) {
+        if (controleur.signal.aborted) throw new ErreurTemporaire("delai_depasse");
+        throw e;
+      }
     } finally {
       clearTimeout(minuterie);
     }
-    if (STATUTS_TEMPORAIRES.has(reponse.status)) throw new ErreurTemporaire(`http_${reponse.status}`);
-    if (!reponse.ok) throw this.indisponible({ cause: "http", statut: reponse.status });
-    const corps = (await reponse.json()) as { result?: unknown; error?: { data?: { name?: string; message?: string }; message?: string } };
     if (corps.error) {
       const nom = corps.error.data?.name ?? "";
       const message = (corps.error.data?.message ?? corps.error.message ?? "").split("\n")[0]!.slice(0, 300);
@@ -141,14 +152,28 @@ export class ClientOdoo {
    * lot 3). Le chemin ne contient jamais la clé API.
    */
   async telecharger(chemin: string): Promise<Uint8Array> {
-    let reponse: Response;
+    const controleur = new AbortController();
+    const minuterie = setTimeout(() => controleur.abort(), DELAI_TELECHARGEMENT_MS);
     try {
-      reponse = await this.fetch(`${this.options.url.replace(/\/+$/, "")}${chemin}`, { method: "GET" });
-    } catch {
-      throw this.indisponible({ cause: "reseau" });
+      let reponse: Response;
+      try {
+        reponse = await this.fetch(`${this.options.url.replace(/\/+$/, "")}${chemin}`, {
+          method: "GET",
+          signal: controleur.signal,
+        });
+      } catch {
+        throw this.indisponible({ cause: controleur.signal.aborted ? "delai_depasse" : "reseau" });
+      }
+      if (!reponse.ok) throw this.indisponible({ cause: "http", statut: reponse.status });
+      try {
+        return new Uint8Array(await reponse.arrayBuffer());
+      } catch (e) {
+        if (controleur.signal.aborted) throw this.indisponible({ cause: "delai_depasse" });
+        throw e;
+      }
+    } finally {
+      clearTimeout(minuterie);
     }
-    if (!reponse.ok) throw this.indisponible({ cause: "http", statut: reponse.status });
-    return new Uint8Array(await reponse.arrayBuffer());
   }
 
   /** Écriture (lots suivants) : garde de neutralisation, jamais de reprise automatique. */

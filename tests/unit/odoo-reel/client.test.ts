@@ -66,6 +66,19 @@ describe("client JSON-RPC d'Odoo", () => {
     await expect(client.searchCount("product.product", [])).rejects.toMatchObject({ details: { cause: "delai_depasse" } });
   });
 
+  it("le délai couvre aussi la lecture de la réponse (corps qui traîne)", async () => {
+    const corpsLent = (async (_u: string, init?: RequestInit) => ({
+      ok: true,
+      status: 200,
+      json: () =>
+        new Promise((_r, rejet) =>
+          init?.signal?.addEventListener("abort", () => rejet(Object.assign(new Error("abort"), { name: "AbortError" }))),
+        ),
+    })) as unknown as typeof fetch;
+    const client = clientDeTest(corpsLent, { delaiMs: 5 });
+    await expect(client.searchCount("product.product", [])).rejects.toMatchObject({ details: { cause: "delai_depasse" } });
+  });
+
   it("appelle la garde avant toute écriture, jamais avant une lecture", async () => {
     const odoo = fauxOdoo({ "product.product": [] });
     const gardes: string[] = [];
