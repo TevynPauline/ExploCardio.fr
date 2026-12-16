@@ -132,7 +132,9 @@ le serveur du site : c'est le document QWeb personnalisé de Régis (devis, pro 
 
 ### D8 — Remboursements (lot 3)
 
-Le remboursement est décidé dans Odoo par un **avoir** sur la facture de la commande, ce
+Mise à jour du 2026-12-14 (facture à la livraison, réponse 5) : avant livraison, Régis
+**annule** la commande ; après livraison, il fait un **avoir** sur la facture. Texte d'origine :
+le remboursement est décidé dans Odoo par un **avoir** sur la facture de la commande, ce
 qui suppose une facture : la commande payée par carte est **facturée à la commande**
 (question 5). `listerRemboursementsAExecuter` lit les avoirs validés non réglés des commandes
 du site ; le site rembourse par Stripe, puis enregistre le paiement sortant sur l'avoir
@@ -207,7 +209,13 @@ aucune donnée de carte ni de patient envoyée (FR-007) ; journal des connecteur
   site, la commande reste enregistrée
 - [ ] L3-06 `listerChangements` (D6) avec transporteur et suivi (après réponse 3)
 - [X] L3-07 Devis enregistrés et PDF par le lien de portail (D7)
-- [ ] L3-08 Remboursements par avoir (D8)
+- [X] L3-08 Remboursements (D8, facture à la livraison) dans `real/remboursements.ts` : commande du
+  site **annulée** avant livraison → remboursement intégral du paiement Stripe ; **avoir** validé
+  après livraison → remboursement du reste de l'avoir. Paiement sortant « Remboursement … » dans
+  le journal STRP, rapproché du paiement d'origine ou de l'avoir ; jamais deux fois (trace + mémo).
+  Remboursement fait directement dans Stripe : paiement sortant enregistré, avoir demandé à
+  l'équipe si la commande est facturée. Réglage Odoo requis : compte des paiements **sortants**
+  en attente sur la ligne « Manuel » de l'onglet Paiements sortants du journal STRP.
 - [ ] L3-09 Vérification sur la copie : 20 commandes de test dont des créations
   interrompues puis relancées (SC-004), virement annulé, devis puis commande, remboursement
 - [ ] L3-10 Fiche « brancher Stripe sur le site de recette » dans

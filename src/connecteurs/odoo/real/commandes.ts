@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { NotFound, OutOfStock } from "../../erreurs";
-import { implementationRefusee } from "../../non-livre";
 import type {
   ChangementCommande,
   Commande,
@@ -17,6 +16,7 @@ import type {
 } from "../interfaces";
 import { idDe, texteDe, type ClientOdoo, type Enregistrement } from "./client";
 import { calculerDevisReel } from "./devis";
+import { creerRemboursementsReels } from "./remboursements";
 import type { Ecritures } from "./ecritures";
 import type { Instantane } from "./instantane";
 import { conditionPartenaire, refPartenaire } from "./partenaires";
@@ -106,8 +106,14 @@ export function creerCommandesReelles(
   options: OptionsCommandesReelles = {},
 ): CommandesOdoo {
   const signalerEcart = options.signalerEcart ?? ((d) => console.error(`[odoo] écart de total sur ${d.ref} : payé ${d.attenduTtc}, Odoo ${d.odooTtc} (centimes)`));
-  const nonLivre = implementationRefusee<CommandesOdoo>("odoo", []);
   const signalerPaiement = options.signalerPaiement ?? ((d) => console.error(`[odoo] paiement de ${d.ref} : ${d.motif}`));
+  const remboursements = creerRemboursementsReels(client, ecritures, {
+    origine: ORIGINE,
+    codeJournal: CODE_JOURNAL_CARTE,
+    modeDe: (v) => modeDe(v as unknown as Vente),
+    jour: jourParis,
+    signaler: signalerPaiement,
+  });
 
   /**
    * Paiement client du montant de la commande dans le journal « Carte (Stripe) », une seule fois
@@ -445,9 +451,9 @@ export function creerCommandesReelles(
       );
     },
 
-    // Remboursements par avoir : après la réponse de Régis sur la facturation (L3-08).
-    listerRemboursementsAExecuter: (...a) => nonLivre.listerRemboursementsAExecuter(...a),
-    enregistrerRemboursement: (...a) => nonLivre.enregistrerRemboursement(...a),
+    // L3-08 : commande annulée avant livraison, ou avoir après livraison (remboursements.ts).
+    listerRemboursementsAExecuter: () => remboursements.listerRemboursementsAExecuter(),
+    enregistrerRemboursement: (r, cle) => remboursements.enregistrerRemboursement(r, cle),
 
     async creerDevis(d: NouveauDevis, cle) {
       const { resultat } = await ecritures.uneFois(`devis:${cle}`, "commandes.creerDevis", async () => {

@@ -91,7 +91,6 @@ describe("registre des connecteurs", () => {
     await expect(registre.odoo().stock.reserverAppareil("X", new Date(), "cle")).rejects.toMatchObject(refuse);
     // Clients (lot 2) : livrés ; Odoo injoignable ici.
     await expect(registre.odoo().clients.lireSituation("P1")).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
-    await expect(registre.odoo().commandes.listerRemboursementsAExecuter()).rejects.toMatchObject(refuse);
     await expect(registre.odoo().factures.listerFactures("P")).rejects.toMatchObject(refuse);
     await expect(registre.odoo().location.lireRegles()).rejects.toMatchObject(refuse);
     await expect(registre.odoo().fidelite.lireReglesProgramme()).rejects.toMatchObject(refuse);

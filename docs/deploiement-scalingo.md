@@ -119,7 +119,15 @@ donc y être **avant** l'étape B.
    « Stripe » d'Odoo : c'est le site qui encaisse. Dans ce journal, onglet **Paiements
    entrants**, ligne « Manuel » : **Compte des paiements en attente** = « 512002 Outstanding
    Receipts » (ou le compte d'attente des encaissements du plan comptable). Sans ce réglage, le
-   paiement enregistré par le site n'apparaît pas sur la facture.
+   paiement enregistré par le site n'apparaît pas sur la facture. Même chose onglet **Paiements
+   sortants**, ligne « Manuel » : **Compte des paiements en attente** = « 512003 Outstanding
+   Payments » (ou équivalent). Sans lui, un remboursement est enregistré mais pas rapproché.
+
+   **Rembourser une commande du site** (L3-08) : avant l'expédition, **annuler** la commande
+   dans Odoo ; après la livraison, faire un **avoir** sur la facture et le **valider**. Dans les
+   deux cas, le site rembourse la carte par Stripe dans les minutes qui suivent et enregistre le
+   remboursement dans le journal « Carte (Stripe) ». Ne pas rembourser à la main dans Stripe en
+   plus : ce serait un second remboursement.
 2. **Produit « Livraison »** : service, référence interne `LIVRAISON`, prix de vente = forfait de
    port HT, TVA 20 %, propriété **Seuil de franco HT** remplie. Sans lui, le site refuse de
    calculer une commande d'appareils (« frais de port pas encore réglés »).
