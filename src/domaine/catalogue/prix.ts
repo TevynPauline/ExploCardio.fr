@@ -49,6 +49,27 @@ export function prixPourQuantite(
   };
 }
 
+export type Tranche = { de: number; a: number | null; prixHt: number };
+
+/**
+ * Tranches de prix dégressifs (F29, FR-004) : « 1 à 4 » au prix de base, puis une tranche par
+ * palier, triées par seuil ; `a` vaut null pour la dernière (« 10 et plus »). Sans palier : [].
+ */
+export function tranchesPaliers(variante: { prixHt: number; paliers: Palier[] }): Tranche[] {
+  const tries = [...variante.paliers].sort((a, b) => a.quantiteMin - b.quantiteMin);
+  const paliers = tries.filter((p) => p.quantiteMin > 1);
+  if (!paliers.length) return [];
+  // Un palier dès 1 remplace le prix de base, comme dans prixPourQuantite.
+  const base = tries.filter((p) => p.quantiteMin <= 1).at(-1)?.prixHt ?? variante.prixHt;
+  const seuils = [{ quantiteMin: 1, prixHt: base }, ...paliers];
+  return seuils.map((p, i) => ({ de: p.quantiteMin, a: seuils[i + 1] ? seuils[i + 1]!.quantiteMin - 1 : null, prixHt: p.prixHt }));
+}
+
+/** Tranche qui s'applique à une quantité. */
+export function trancheActive(tranches: Tranche[], quantite: number): Tranche | null {
+  return tranches.find((t) => quantite >= t.de && (t.a === null || quantite <= t.a)) ?? null;
+}
+
 // F22 — Affichage des prix (constitution 2.3.0, principe II) : TTC en caractères principaux,
 // HT juste en dessous. Les montants restent tenus en HT ; le TTC est dérivé du taux de
 // l'article, ou repris tel quel quand il a déjà été calculé (totaux, commandes, factures).

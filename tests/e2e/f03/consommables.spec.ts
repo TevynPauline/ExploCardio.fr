@@ -15,14 +15,19 @@ test("fiche consommable : prix unitaire et par lot, conditionnements, paliers ; 
   await expect(main).toContainText("le lot de 50");
   await expect(main).toContainText("l’unité");
   await expect(main).toContainText("Prix dégressifs");
-  await expect(main).toContainText("À partir de 5");
+  await expect(main.getByRole("table", { name: "Prix dégressifs" })).toContainText("5 à 9");
 
   const total = page.getByTestId("total-consommable");
   const quantite = main.getByRole("spinbutton", { name: /Quantité/ });
+  // F29 (FR-001, FR-002) : à quantité 1, ni « Prix appliqué » ni total.
+  await expect(main).not.toContainText("Prix appliqué");
+  await expect(total).toBeEmpty();
   await quantite.fill("4");
+  await expect(total).toContainText("Total pour 4 lots");
   await expect(total).toContainText("72,00 € HT"); // 4 × 18,00
   await quantite.fill("10");
-  await expect(total).toContainText("prix dégressif dès 10");
+  await expect(total).toContainText("au lieu de"); // F29 (FR-005)
+  await expect(main.getByRole("row", { name: /10 et plus/ })).toHaveAttribute("aria-current", "true");
   await expect(total).toContainText("150,00 € HT"); // 10 × 15,00
 
   await main.getByText("Carton de 500").click();

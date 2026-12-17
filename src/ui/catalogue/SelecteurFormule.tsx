@@ -90,9 +90,10 @@ export function SelecteurFormule({ nom, formules, variantes, contenuPackMad, men
             ))}
           </div>
         </fieldset>
-      ) : (
+      ) : formules[0] !== "achat" ? (
+        // F29 (FR-007) : titre utile seulement si la seule formule n'est pas l'achat.
         <p className="font-semibold text-ink">{libelleFormule(formules[0]!)}</p>
-      )}
+      ) : null}
 
       {possibles.length > 1 ? (
         <fieldset className="flex flex-col gap-2">

@@ -152,7 +152,7 @@ export function LignePanier(p: Props) {
         {p.indisponible ? (
           <p className="text-small font-medium text-ink">Indisponible pour le moment : retirez-le pour commander, ou contactez-nous.</p>
         ) : p.delaiJours ? (
-          <p className="text-small text-ink">Délai : {p.delaiJours} jours.</p>
+          <p className="text-small text-ink">Expédié sous {p.delaiJours} jours.</p>
         ) : null}
         {erreur ? <p role="alert" className="text-small font-medium text-ink">{erreur}</p> : null}
         {avis ? <p role="status" className="text-small font-medium text-ink">{avis}</p> : null}

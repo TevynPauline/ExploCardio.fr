@@ -33,7 +33,7 @@ test("consommable à paliers : lot, unité, paliers et total en TTC d'abord", as
   const main = page.locator("main");
   await verifierPrixTtcDabord(main);
   await expect(main).toContainText(/Soit .* TTC l’unité \(soit .* HT l’unité\)/);
-  await expect(main).toContainText(/À partir de \d+ : .* TTC le lot \(soit .* HT le lot\)/);
+  await expect(main.getByRole("table", { name: "Prix dégressifs" })).toContainText(/\d+ à \d+.* TTC · .* HT/);
   const total = page.getByTestId("total-consommable");
   await main.getByRole("spinbutton", { name: /Quantité/ }).fill("4");
   await expect(total).toContainText("86,40 € TTC"); // 4 × 18,00 € HT = 72,00 € HT

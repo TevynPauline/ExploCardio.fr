@@ -57,7 +57,7 @@ test("code promo accepté sur sa ligne ; code inconnu refusé avec le motif", as
 test("délai rappelé sur la ligne ; prix changé signalé", async ({ page }) => {
   await ajouterDepuisFiche(page, "/epreuve-effort/ultra-koch-exercise");
   await page.goto("/panier");
-  await expect(page.locator("main")).toContainText(/Délai : \d+ jours\./);
+  await expect(page.locator("main")).toContainText(/Expédié sous \d+ jours\./);
   await expect(page.locator("main")).toContainText("Livraison et installation des équipements volumineux HT");
 });
 

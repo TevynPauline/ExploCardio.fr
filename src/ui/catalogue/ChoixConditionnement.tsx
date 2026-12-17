@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { VarianteFiche } from "@/domaine/catalogue/fiches";
-import { prixPourQuantite, prixTexte, prixTtc } from "@/domaine/catalogue/prix";
+import { prixPourQuantite, prixTexte, prixTtc, trancheActive, tranchesPaliers } from "@/domaine/catalogue/prix";
 import { euros } from "@/lib/montants";
 import { ChampQuantite } from "../ChampQuantite";
 import { AjoutPanier } from "./AjoutPanier";
 import { Disponibilite } from "./Disponibilite";
 import { Prix } from "./Prix";
+import { TableauPaliers } from "./TableauPaliers";
 
 // Fiche consommable (F03, US3, FR-022 à FR-024) : conditionnement, quantité, prix unitaire et
 // par lot, paliers dégressifs, total mis à jour sans rechargement, ajout rapide.
+// F29 (lot A) : tableau des paliers, total à partir de 2, disponibilité dite une seule fois.
 
 const classePilule =
   "flex min-h-11 cursor-pointer items-center rounded-pill border border-line bg-surface px-4 text-ink has-[:checked]:border-action has-[:checked]:bg-pale has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-action";
@@ -24,6 +26,8 @@ export function ChoixConditionnement({ nom, variantes, configInitiale }: { nom: 
   const prix = prixPourQuantite(variante, quantite);
   const dispo = variante.achat;
   const parLot = variante.quantiteParLot > 1;
+  const tranches = tranchesPaliers(variante);
+  const sansPalierHt = variante.prixHt * quantite;
 
   return (
     <div className="flex flex-col gap-5">
@@ -41,22 +45,13 @@ export function ChoixConditionnement({ nom, variantes, configInitiale }: { nom: 
         </fieldset>
       ) : null}
 
-      <div className="ec-card flex flex-col gap-3">
-        <Prix ht={variante.prixHt} tauxTva={variante.tauxTva} taille="grand" periode={parLot ? `le lot de ${variante.quantiteParLot}` : undefined} />
-        {parLot ? <p className="text-small text-muted">Soit {prixTexte({ ht: Math.round(variante.prixHt / variante.quantiteParLot), tauxTva: variante.tauxTva }, { periode: "l’unité" })}.</p> : null}
-        <p className="text-small text-muted">Réf. {variante.referenceFabricant ?? variante.defaultCode}</p>
-        {variante.paliers.length ? (
-          <div>
-            <p className="font-semibold text-ink">Prix dégressifs</p>
-            <ul className="list-none p-0 text-small">
-              {variante.paliers.map((p) => (
-                <li key={p.quantiteMin}>
-                  À partir de {p.quantiteMin} : {prixTexte({ ht: p.prixHt, tauxTva: variante.tauxTva }, { periode: parLot ? "le lot" : "l’unité" })}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+      <div className="ec-card flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <Prix ht={variante.prixHt} tauxTva={variante.tauxTva} taille="grand" periode={parLot ? `le lot de ${variante.quantiteParLot}` : undefined} />
+          {parLot ? <p className="text-small text-muted">Soit {prixTexte({ ht: Math.round(variante.prixHt / variante.quantiteParLot), tauxTva: variante.tauxTva }, { periode: "l’unité" })}.</p> : null}
+          <p className="text-small text-muted">Réf. {variante.referenceFabricant ?? variante.defaultCode}</p>
+        </div>
+        {tranches.length ? <TableauPaliers tranches={tranches} active={trancheActive(tranches, quantite)} tauxTva={variante.tauxTva} parLot={parLot} /> : null}
 
         <ChampQuantite
           id={`quantite-${variante.defaultCode}`}
@@ -66,12 +61,17 @@ export function ChoixConditionnement({ nom, variantes, configInitiale }: { nom: 
           max={999}
           onChange={setSaisie}
         />
-        <div aria-live="polite" className="flex flex-col gap-1" data-testid="total-consommable">
-          <p className="text-ink">
-            Prix appliqué : <span className="font-semibold">{euros(prixTtc(prix.prixLotHt, variante.tauxTva))} TTC</span> {parLot ? "le lot" : "l’unité"}, soit {euros(prix.prixLotHt)} HT
-            {prix.palier ? ` (prix dégressif dès ${prix.palier.quantiteMin})` : ""}
-          </p>
-          <Prix ht={prix.totalHt} tauxTva={variante.tauxTva} className="text-ink" />
+        {/* F29 (FR-002, FR-003, FR-005) : total seulement à partir de 2, économie si un palier s'applique. */}
+        <div aria-live="polite" className="flex flex-col gap-1 empty:hidden" data-testid="total-consommable">
+          {quantite > 1 ? (
+            <>
+              <p className="text-ink" data-prix-ttc={prixTtc(prix.totalHt, variante.tauxTva)}>
+                Total pour {quantite}{parLot ? " lots" : ""} : <span className="font-semibold">{euros(prixTtc(prix.totalHt, variante.tauxTva))} TTC</span>
+                {prix.palier && sansPalierHt > prix.totalHt ? <span className="text-muted"> au lieu de {euros(prixTtc(sansPalierHt, variante.tauxTva))}</span> : null}
+              </p>
+              <p className="text-small text-muted">soit {euros(prix.totalHt)} HT</p>
+            </>
+          ) : null}
         </div>
         <Disponibilite etat={dispo} />
         {dispo?.etat === "disponible" && variante.quantiteDisponible !== null && quantite > variante.quantiteDisponible ? (
@@ -80,7 +80,6 @@ export function ChoixConditionnement({ nom, variantes, configInitiale }: { nom: 
             {variante.delaiReassortJours ? `le reste sous ${variante.delaiReassortJours} jours.` : "le reste n’est pas disponible pour le moment."}
           </p>
         ) : null}
-        {dispo?.etat === "delai" ? <p className="text-small text-muted">Commandable : expédié sous {dispo.delaiJours} jours.</p> : null}
         {dispo && dispo.etat !== "indisponible" ? (
           <AjoutPanier key={`${variante.defaultCode}-${quantite}`} defaultCode={variante.defaultCode} quantite={quantite} prixAffiche={prix.prixLotHt === variante.prixHt ? variante.prixHt : undefined} />
         ) : (

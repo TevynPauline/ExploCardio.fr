@@ -103,11 +103,14 @@ export async function Fiche({ cle, slug, parametres }: Props) {
     <div className="mx-auto flex max-w-page flex-col gap-10 px-4 py-10">
       {fil}
       <div className="grid gap-8 lg:grid-cols-2">
-        <Galerie photos={f.photos} nom={f.nom} />
+        {/* F29 (FR-010) : la photo reste visible pendant le défilement des informations. */}
+        <div className="lg:sticky lg:top-32 lg:self-start">
+          <Galerie photos={f.photos} nom={f.nom} />
+        </div>
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Kicker>{f.marque}</Kicker>
-            <h1 className="text-display font-light break-words">{f.nom}</h1>
+            <h1 className="text-h2 font-light break-words">{f.nom}</h1>
             {f.textes.descriptionCourte ? <p className="text-lead">{f.textes.descriptionCourte}</p> : null}
             {modeDuSite() === "demo" ? <p className="text-small text-muted">Version de démonstration : les prix affichés sont inventés.</p> : null}
           </div>
@@ -138,7 +141,11 @@ export async function Fiche({ cle, slug, parametres }: Props) {
       <ContactWhatsApp titre="Une question sur ce produit ?" />
       {f.associes.length ? (
         <section aria-labelledby="titre-associes" className="flex flex-col gap-4">
-          <h2 id="titre-associes" className="text-h2 font-light">{f.type === "equipement" ? "Produits associés" : "Vous aimerez aussi"}</h2>
+          {/* F29 (FR-011, research R4) */}
+          <div className="flex flex-col gap-1">
+            <h2 id="titre-associes" className="text-h2 font-light">Pour compléter votre équipement</h2>
+            {f.type === "equipement" ? <p className="text-muted">Accessoires et consommables compatibles, sélectionnés par notre équipe.</p> : null}
+          </div>
           <ul className="grid list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-4">
             {f.associes.map((c) => (
               <li key={c.defaultCode} className="flex">

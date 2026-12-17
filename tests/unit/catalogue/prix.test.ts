@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mensualites, prixPourQuantite, prixTtc } from "@/domaine/catalogue/prix";
+import { mensualites, prixPourQuantite, prixTtc, trancheActive, tranchesPaliers } from "@/domaine/catalogue/prix";
 
 // T008 — prix TTC, mensualités de financement, prix dégressifs (FR-016, FR-022, FR-023, FR-027, FR-046).
 
@@ -64,5 +64,29 @@ describe("prixPourQuantite", () => {
 
   it("refuse une quantité inférieure à 1", () => {
     expect(() => prixPourQuantite(boite, 0)).toThrow();
+  });
+});
+
+// F29 (FR-004) — tranches de prix dégressifs.
+describe("tranchesPaliers", () => {
+  it("sans palier : aucune tranche", () => {
+    expect(tranchesPaliers({ prixHt: 1800, paliers: [] })).toEqual([]);
+  });
+
+  it("prix de base jusqu'au premier seuil, puis une tranche par palier, triées", () => {
+    const t = tranchesPaliers({ prixHt: 1800, paliers: [{ quantiteMin: 10, prixHt: 1500 }, { quantiteMin: 5, prixHt: 1650 }] });
+    expect(t).toEqual([
+      { de: 1, a: 4, prixHt: 1800 },
+      { de: 5, a: 9, prixHt: 1650 },
+      { de: 10, a: null, prixHt: 1500 },
+    ]);
+    expect(trancheActive(t, 1)?.de).toBe(1);
+    expect(trancheActive(t, 9)?.de).toBe(5);
+    expect(trancheActive(t, 250)?.de).toBe(10);
+  });
+
+  it("un palier dès 1 seul ne fait pas de tableau ; avec d'autres, il remplace le prix de base", () => {
+    expect(tranchesPaliers({ prixHt: 1800, paliers: [{ quantiteMin: 1, prixHt: 1700 }] })).toEqual([]);
+    expect(tranchesPaliers({ prixHt: 1800, paliers: [{ quantiteMin: 1, prixHt: 1700 }, { quantiteMin: 5, prixHt: 1500 }] })[0]).toEqual({ de: 1, a: 4, prixHt: 1700 });
   });
 });

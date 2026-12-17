@@ -4,7 +4,7 @@ import { cx } from "../cx";
 export function libelleDispo(d: EtatDisponibilite | null): string {
   if (!d) return "Disponibilité momentanément indisponible";
   if (d.etat === "disponible") return "Disponible";
-  if (d.etat === "delai") return `Délai ${d.delaiJours} jours`;
+  if (d.etat === "delai") return `Expédié sous ${d.delaiJours} jours`; // F29 (FR-006)
   return "Indisponible";
 }
 

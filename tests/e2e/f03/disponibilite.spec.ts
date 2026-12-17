@@ -45,9 +45,9 @@ test("rupture saisie dans l'écran de démonstration : visible en moins d'une mi
 
     await modifierStock(admin, /Mini Bravo/, { quantite: 0, etat: "delai", delai: 12 });
     await page.goto("/holter-tensionnel/suntech-mini-bravo");
-    await expect(panneau).toContainText("Délai 12 jours");
+    await expect(panneau).toContainText("Expédié sous 12 jours"); // F29 (FR-006)
     await panneau.getByRole("button", { name: "Ajouter au panier" }).click();
-    await expect(panneau.getByRole("status")).toContainText("Délai : 12 jours");
+    await expect(panneau.getByRole("status")).toContainText("Expédié sous 12 jours.");
   } finally {
     await modifierStock(admin, /Mini Bravo/, { quantite: avant.quantite, etat: avant.etatHorsStock as "delai", delai: avant.delaiJours });
     expect((await stock("EC-SUN-MINIBRAVO")).quantite).toBe(avant.quantite);
@@ -83,7 +83,7 @@ test("disponibilité indiquée par formule quand le parc de location diffère du
   await expect(panneau).toContainText("Disponible");
   await page.locator("main").getByText("Mise à disposition mensuelle (sans engagement)").click();
   // F05 : la mise à disposition annonce sa première date de livraison.
-  await expect(panneau).toContainText(/Première livraison possible|Délai \d+ jours|Indisponible/);
+  await expect(panneau).toContainText(/Première livraison possible|Expédié sous \d+ jours|Indisponible/);
 });
 
 test("un pack suit la disponibilité de ses composants", async ({ page, browser, baseURL }) => {

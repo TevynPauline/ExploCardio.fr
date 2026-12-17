@@ -51,7 +51,7 @@ test("consommables compatibles : prix et ajout rapide ; produits associés", asy
   await expect(panneau).toContainText(/€ HT/);
   await panneau.getByRole("button", { name: "Ajouter au panier" }).first().click();
   await expect(panneau.getByRole("status").filter({ hasText: "Ajouté au panier" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Produits associés" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pour compléter votre équipement" })).toBeVisible();
 });
 
 test("mobile 390 px : onglets lisibles, cibles de 44 px", async ({ page }) => {
