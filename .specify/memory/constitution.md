@@ -142,7 +142,9 @@ comptabilité, le back-office pour le fonctionnement du site.
 - INTERDITS : cœur, tracé ECG, pictogrammes médicaux clichés, dégradés vifs, ombres
   lourdes, photos de stock génériques.
 - Ergonomie inspirée d'apple.com/fr : navigation fixe en haut, méga-menus sobres, beaucoup
-  d'air, sélecteurs d'options à onglets ou pilules sur les fiches produit.
+  d'air. Sur les fiches produit : pilules pour le choix de la formule ; menus déroulants
+  pour les variantes, un menu par caractéristique d'Odoo (Taille, Raccord, Couleur…).
+  Une combinaison qui n'existe pas reste visible, grisée et non sélectionnable.
 - Le site DOIT être responsive, conçu mobile-first.
 
 **Justification** : l'identité « Les trois temps » a été validée. La cohérence visuelle
@@ -255,4 +257,4 @@ Cette section rassemble les contraintes d'architecture qui découlent des princi
 - Les onze principes étant non négociables, aucune dérogation ponctuelle n'est admise : un
   écart durable passe par un amendement.
 
-**Version**: 2.4.0 | **Ratified**: 2026-10-12 | **Last Amended**: 2026-11-18
+**Version**: 2.5.0 | **Ratified**: 2026-10-12 | **Last Amended**: 2026-12-17
