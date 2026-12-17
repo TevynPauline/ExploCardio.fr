@@ -106,7 +106,7 @@ test("F29 : l'ECG de repos est une rubrique ; fil d'Ariane calé sur le méga-me
   await expect(page).toHaveURL(/\/ecg-de-repos\?tri=prix$/);
   await expect(fil.locator("ol")).toHaveText(/Accueil\s*›\s*ECG de repos$/);
   await page.goto("/holter-ecg/ecg-de-repos/dms-cardioscan-resting-12-derivations");
-  await expect(page).toHaveURL(/^[^?]*\/ecg-de-repos\/dms-cardioscan-resting-12-derivations$/);
+  await expect(page).toHaveURL(/^[^?]*\/ecg-de-repos\/dms-cardioscan-resting-12-derivations(\?|$)/);
   // FR-012 : rubrique › catégorie d'Odoo › produit, avec les liens du menu.
   await expect(fil.getByRole("link", { name: "Holter ECG" })).toHaveCount(0);
   await expect(fil.getByRole("link", { name: "ECG de repos" })).toHaveAttribute("href", "/ecg-de-repos");

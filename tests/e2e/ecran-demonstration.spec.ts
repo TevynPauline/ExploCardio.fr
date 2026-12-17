@@ -34,7 +34,7 @@ test("modifier un prix : visible en moins de 5 secondes et journalisé", async (
   const champ = page.locator(`#prix-${PRIX}`);
   await champ.fill("61,50");
   const debut = Date.now();
-  await page.getByRole("button", { name: /Enregistrer le prix de SunTech Brassard MAPA Orbit — 26-34 cm/ }).click();
+  await page.getByRole("button", { name: /Enregistrer le prix de SunTech Brassard MAPA Orbit — 26-34 cm$/ }).click();
   await expect(page.getByRole("status").filter({ hasText: `Prix de ${PRIX} modifié` })).toBeVisible();
   await expect(page.locator(`#prix-${PRIX}`)).toHaveValue("61,50");
   expect(Date.now() - debut).toBeLessThan(5_000);
@@ -48,7 +48,7 @@ test("un prix négatif est refusé avec l'explication", async ({ page, context }
   await connecterNavigateur(context, COMPTES.admin);
   await page.goto("/admin/demonstration/prix");
   await page.locator(`#prix-${PRIX}`).fill("-10");
-  await page.getByRole("button", { name: /Enregistrer le prix de SunTech Brassard MAPA Orbit — 26-34 cm/ }).click();
+  await page.getByRole("button", { name: /Enregistrer le prix de SunTech Brassard MAPA Orbit — 26-34 cm$/ }).click();
   await expect(page.getByRole("alert").filter({ hasText: "négative" })).toBeVisible();
 });
 
@@ -58,7 +58,7 @@ test("modifier un stock : passage en « indisponible »", async ({ page, context
   await verifierAccessibilite(page);
   await page.locator(`#q-${PRIX}`).fill("0");
   await page.locator(`#e-${PRIX}`).selectOption("indisponible");
-  await page.getByRole("button", { name: /Enregistrer le stock de SunTech Brassard MAPA Orbit — 26-34 cm/ }).click();
+  await page.getByRole("button", { name: /Enregistrer le stock de SunTech Brassard MAPA Orbit — 26-34 cm$/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Stock" })).toBeVisible();
   const [s] = await requete<{ etat: string }>(
     "demo",
