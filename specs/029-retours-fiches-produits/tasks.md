@@ -30,7 +30,16 @@ Aucune tâche commune bloquante : chaque lot est indépendant.
 
 ## Phase 4: User Story 2 — Fil d'Ariane et ECG de repos (P1, lot B)
 
-Réservé : à détailler avant le lot (FR-012 à FR-017 ; plan, « Lots B à E »).
+**Goal**: le fil d'Ariane suit les niveaux du méga-menu ; l'ECG de repos devient une rubrique à `/ecg-de-repos`.
+
+**Independent Test**: `/holter-ecg/ecg-de-repos[/slug]` redirige (301/308) vers `/ecg-de-repos[/slug]` ; une fiche montre Accueil › rubrique › catégorie › sous-catégorie › produit, sans doublon.
+
+- [X] T011 [US2] Fonction pure `etapesCatalogue` (rubrique, branche de la catégorie d'Odoo, produit ; fusion des doublons consécutifs) dans src/domaine/catalogue/fil-ariane.ts
+- [X] T012 [P] [US2] Tests unitaires de `etapesCatalogue` dans tests/unit/f29/fil-ariane.test.ts
+- [X] T013 [US2] Fil d'Ariane des fiches (src/ui/catalogue/Fiche.tsx, `categorieDetail` ajouté à la fiche dans src/domaine/catalogue/fiches.ts) et des pages de rubrique (src/ui/catalogue/PageCategorie.tsx)
+- [X] T014 [US2] Rubrique ECG de repos déplacée : app/(public)/ecg-de-repos/, chemins dans src/domaine/familles.ts, src/domaine/pages.ts, src/domaine/liens.ts, app/(public)/holter-ecg/page.tsx, app/(public)/catalogue/page.tsx
+- [X] T015 [US2] Redirections permanentes des anciennes adresses dans next.config.ts
+- [X] T016 [US2] Tests e2e : adresses mises à jour (f01, f03, accessibilité, no-egress) et nouveau test F29 dans tests/e2e/f16/navigation.spec.ts
 
 ## Phase 5: User Story 3 — Ordre et types au back-office (P2, lot C)
 

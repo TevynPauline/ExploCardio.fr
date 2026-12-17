@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { compteConnecte } from "@/domaine/comptes/session";
 import { FORMULE_PAR_SLUG, lireFiche } from "@/domaine/catalogue/fiches";
+import { etapesCatalogue } from "@/domaine/catalogue/fil-ariane";
+import { lireCategories } from "@/domaine/catalogue/lecture";
 import type { CleFamille } from "@/domaine/familles";
 import { modeDuSite } from "@/lib/config";
 import { Kicker } from "../Kicker";
@@ -69,11 +71,9 @@ export async function Fiche({ cle, slug, parametres }: Props) {
     );
   }
 
-  const categorie = { libelle: r.fiche.categorie.libelle, href: r.fiche.categorie.chemin };
+  // F29 (FR-012) : rubrique, catégorie et sous-catégorie d'Odoo, comme dans le méga-menu.
   const fil = (
-    <FilAriane
-      etapes={[...(categorie.href === "/holter-ecg/ecg-de-repos" ? [{ libelle: "Holter ECG", href: "/holter-ecg" }] : []), categorie, { libelle: r.fiche.nom }]}
-    />
+    <FilAriane etapes={etapesCatalogue(r.fiche.categorie, r.type === "fiche" ? await lireCategories() : [], r.type === "fiche" ? r.fiche.categorieDetail : null, r.fiche.nom)} />
   );
 
   if (r.type === "indisponible") {

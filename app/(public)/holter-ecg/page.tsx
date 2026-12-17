@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: Props) {
       cle="holter-ecg"
       parametres={await searchParams}
       avant={
-        <Link href="/holter-ecg/ecg-de-repos" className="ec-card flex items-center justify-between gap-4 no-underline hover:border-action">
+        <Link href="/ecg-de-repos" className="ec-card flex items-center justify-between gap-4 no-underline hover:border-action">
           <span>
             <span className="block text-h3 font-semibold text-ink">ECG de repos</span>
             <span className="block text-muted">Pour le dépannage ou un poste supplémentaire.</span>

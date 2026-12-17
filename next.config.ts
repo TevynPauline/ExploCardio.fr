@@ -13,7 +13,12 @@ const nextConfig: NextConfig = {
   // F21 (FR-001) : sauf sur les adresses de la page d'attente, dont le proxy règle l'indexation.
   // F27 (FR-039) : l'ancienne page Hébergement est fondue dans « Informatique médicale ».
   async redirects() {
-    return [{ source: "/services/hebergement-donnees-sante", destination: "/informatique-medicale#hebergement", permanent: true }];
+    return [
+      { source: "/services/hebergement-donnees-sante", destination: "/informatique-medicale#hebergement", permanent: true },
+      // F29 (FR-016) : l'ECG de repos n'est plus rangé sous Holter ECG ; les paramètres suivent.
+      { source: "/holter-ecg/ecg-de-repos", destination: "/ecg-de-repos", permanent: true },
+      { source: "/holter-ecg/ecg-de-repos/:slug", destination: "/ecg-de-repos/:slug", permanent: true },
+    ];
   },
   async headers() {
     if (process.env.SITE_MODE === "prod") return [];

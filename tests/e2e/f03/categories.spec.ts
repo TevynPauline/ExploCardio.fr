@@ -91,7 +91,7 @@ test("catégorie sans article publié : introduction et invitation à nous conta
   expect(avant.length).toBeGreaterThan(0);
   await requete("site", `UPDATE contenu_produit SET etat = 'preparation' WHERE ${condition}`);
   try {
-    await page.goto("/holter-ecg/ecg-de-repos");
+    await page.goto("/ecg-de-repos");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText("Aucun produit n’est encore présenté dans cette catégorie.")).toBeVisible();
     await expect(page.locator("main").getByRole("link", { name: "Contactez-nous" })).toBeVisible();

@@ -20,7 +20,7 @@ export default async function Catalogue() {
               { titre: "Holter ECG", texte: "Enregistreurs et analyse, ECG de repos.", href: "/holter-ecg" },
               { titre: "Holter tensionnel / MAPA", texte: "Enregistreurs, brassards et accessoires.", href: "/holter-tensionnel" },
               { titre: "Épreuve et écho d'effort", texte: "ECG d'effort, ergomètres, divans d'écho d'effort.", href: "/epreuve-effort" },
-              { titre: "ECG de repos", texte: "Quelques modèles pour le dépannage ou un poste supplémentaire.", href: "/holter-ecg/ecg-de-repos" },
+              { titre: "ECG de repos", texte: "Quelques modèles pour le dépannage ou un poste supplémentaire.", href: "/ecg-de-repos" },
               { titre: "Consommables", texte: "Électrodes, protecteurs de brassards, piles : rangés par examen.", href: "/consommables" },
             ]}
           />

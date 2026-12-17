@@ -67,9 +67,9 @@ test("fil d'Ariane : famille, fiche, services, aide ; absent de l'accueil", asyn
   await expect(fil.locator('[aria-current="page"]')).toHaveText("Holter ECG");
 
   await page.goto("/holter-ecg/dms-300-4l");
-  await expect(fil.getByRole("link", { name: "Holter ECG" })).toHaveAttribute("href", "/holter-ecg");
+  await expect(fil.getByRole("link", { name: "Holter ECG", exact: true })).toHaveAttribute("href", "/holter-ecg");
   await expect(fil.locator('[aria-current="page"]')).toContainText("300-4L");
-  await fil.getByRole("link", { name: "Holter ECG" }).click();
+  await fil.getByRole("link", { name: "Holter ECG", exact: true }).click();
   await expect(page).toHaveURL(/\/holter-ecg$/);
 
   await page.goto("/services/assistance");
@@ -96,4 +96,21 @@ test("fil d'Ariane de Mon compte", async ({ page, context }) => {
   const fil = page.getByRole("navigation", { name: "Fil d’Ariane" });
   await expect(fil.getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/mon-compte");
   await expect(fil.locator('[aria-current="page"]')).toHaveText("Commandes");
+});
+
+test("F29 : l'ECG de repos est une rubrique ; fil d'Ariane calé sur le méga-menu", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const fil = page.getByRole("navigation", { name: "Fil d’Ariane" });
+  // FR-016 : anciennes adresses redirigées, paramètres conservés.
+  await page.goto("/holter-ecg/ecg-de-repos?tri=prix");
+  await expect(page).toHaveURL(/\/ecg-de-repos\?tri=prix$/);
+  await expect(fil.locator("ol")).toHaveText(/Accueil\s*›\s*ECG de repos$/);
+  await page.goto("/holter-ecg/ecg-de-repos/dms-cardioscan-resting-12-derivations");
+  await expect(page).toHaveURL(/^[^?]*\/ecg-de-repos\/dms-cardioscan-resting-12-derivations$/);
+  // FR-012 : rubrique › catégorie d'Odoo › produit, avec les liens du menu.
+  await expect(fil.getByRole("link", { name: "Holter ECG" })).toHaveCount(0);
+  await expect(fil.getByRole("link", { name: "ECG de repos" })).toHaveAttribute("href", "/ecg-de-repos");
+  await expect(fil.getByRole("link", { name: "Électrocardiographes" })).toHaveAttribute("href", /\/ecg-de-repos\?categorie=/);
+  await page.goto("/holter-ecg/electrodes-holter");
+  await expect(fil.getByRole("link", { name: "Consommables Holter ECG" })).toHaveAttribute("href", /\/holter-ecg\?categorie=/);
 });

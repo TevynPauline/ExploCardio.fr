@@ -43,6 +43,8 @@ export type Fiche = {
   reference: string;
   chemin: string;
   categorie: { libelle: string; chemin: string };
+  /** Catégorie d'Odoo la plus précise du produit, pour le fil d'Ariane (F29, FR-012). */
+  categorieDetail: string;
   nom: string;
   marque: string;
   textes: TextesProduit;
@@ -226,6 +228,7 @@ export async function lireFiche(cle: CleFamille, slug: string, compteId?: string
       reference: entree.article.reference,
       chemin: entree.chemin,
       categorie,
+      categorieDetail: entree.article.categorieDetail,
       nom: entree.article.nom,
       marque: entree.article.marque,
       textes: textesDe(contenu),

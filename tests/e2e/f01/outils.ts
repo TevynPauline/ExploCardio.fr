@@ -9,7 +9,7 @@ export const PAGES_F01 = [
   "/",
   "/catalogue",
   "/holter-ecg",
-  "/holter-ecg/ecg-de-repos",
+  "/ecg-de-repos",
   "/holter-tensionnel",
   "/epreuve-effort",
   "/accessoires-consommables",

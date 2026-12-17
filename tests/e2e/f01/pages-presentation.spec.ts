@@ -23,10 +23,10 @@ test("les pages de familles listent les articles avec leur prix HT (pages catég
   await expect(page.locator("main")).toContainText("98-0239-22");
 });
 
-test("l'ECG de repos est rattaché à Holter ECG", async ({ page }) => {
+test("la page Holter ECG mène à la rubrique ECG de repos (F29 : /ecg-de-repos)", async ({ page }) => {
   await page.goto("/holter-ecg");
   await page.getByRole("link", { name: /ECG de repos/ }).first().click();
-  await expect(page).toHaveURL(/\/holter-ecg\/ecg-de-repos$/);
+  await expect(page).toHaveURL(/\/ecg-de-repos$/);
 });
 
 test("une page inexistante affiche la page introuvable à la charte", async ({ page }) => {

@@ -20,7 +20,7 @@ const PAGES_PUBLIQUES = [
   "/mot-de-passe-oublie",
   "/holter-tensionnel/suntech-oscar-2",
   "/holter-ecg/electrodes-holter",
-  "/holter-ecg/ecg-de-repos",
+  "/ecg-de-repos",
   "/services/installation-formation",
   "/informatique-medicale",
   "/consommables",

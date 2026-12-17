@@ -7,7 +7,7 @@ import { requete } from "./outils";
 
 test.describe.configure({ timeout: 120_000 });
 
-const PAGE = "/holter-ecg/ecg-de-repos";
+const PAGE = "/ecg-de-repos";
 
 test("champ manquant signalé, saisie conservée ; envoi complet transmis à l'équipe", async ({ page }) => {
   await page.goto(PAGE);

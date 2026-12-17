@@ -45,7 +45,7 @@ describe("menu « Produits »", () => {
       ["Holter ECG", "/holter-ecg"],
       ["Holter tensionnel / MAPA", "/holter-tensionnel"],
       ["Épreuve d'effort", "/epreuve-effort"],
-      ["ECG de repos", "/holter-ecg/ecg-de-repos"],
+      ["ECG de repos", "/ecg-de-repos"],
     ]);
     expect(p.lienFinal).toEqual({ libelle: "Voir tous les produits", href: "/catalogue" });
     expect(p.carte).toBeNull();

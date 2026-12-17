@@ -17,7 +17,7 @@ export const PAGES_TEXTE: Record<string, { libelle: string; chemin: string }> = 
   "mise-a-disposition": { libelle: "Mise à disposition", chemin: "/mise-a-disposition" },
   catalogue: { libelle: "Catalogue", chemin: "/catalogue" },
   "holter-ecg": { libelle: "Holter ECG", chemin: "/holter-ecg" },
-  "ecg-de-repos": { libelle: "ECG de repos", chemin: "/holter-ecg/ecg-de-repos" },
+  "ecg-de-repos": { libelle: "ECG de repos", chemin: "/ecg-de-repos" },
   "holter-tensionnel": { libelle: "Holter tensionnel / MAPA", chemin: "/holter-tensionnel" },
   "epreuve-effort": { libelle: "Épreuve et écho d'effort", chemin: "/epreuve-effort" },
   "accessoires-consommables": { libelle: "Accessoires et consommables", chemin: "/accessoires-consommables" },

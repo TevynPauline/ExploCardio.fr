@@ -5,7 +5,7 @@ export { requete };
 /** Pages catégorie de F03 et leur code de catégorie dans Odoo. */
 export const CATEGORIES = [
   { chemin: "/holter-ecg", code: "holter-ecg" },
-  { chemin: "/holter-ecg/ecg-de-repos", code: "ecg-repos" },
+  { chemin: "/ecg-de-repos", code: "ecg-repos" },
   { chemin: "/holter-tensionnel", code: "mapa" },
   { chemin: "/epreuve-effort", code: "effort" },
   { chemin: "/accessoires-consommables", code: "accessoires" },

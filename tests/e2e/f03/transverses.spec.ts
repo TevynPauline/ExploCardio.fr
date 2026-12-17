@@ -10,7 +10,7 @@ const FICHES = [
   "/holter-ecg/dms-300-4l",
   "/holter-tensionnel/suntech-oscar-2",
   "/epreuve-effort/koch-evolution-korele-8000",
-  "/holter-ecg/ecg-de-repos/dms-cardioscan-resting-12-derivations",
+  "/ecg-de-repos/dms-cardioscan-resting-12-derivations",
   "/holter-ecg/electrodes-holter",
   "/holter-tensionnel/suntech-brassard-mapa-orbit",
 ];
