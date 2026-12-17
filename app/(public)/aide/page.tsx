@@ -6,6 +6,7 @@ import { Kicker } from "@/ui";
 import { QuestionFaq } from "@/ui/aide/QuestionFaq";
 import { ContactWhatsApp } from "@/ui/contact/ContactWhatsApp";
 import type { ThemeAide, TypeContenuAide } from "@generated/site/client";
+import { libelleTypeDocument } from "@/domaine/catalogue/documents";
 import { FilAriane } from "@/ui/FilAriane";
 
 export const metadata: Metadata = { title: "Centre d’aide" };
@@ -121,7 +122,7 @@ export default async function CentreAide({ searchParams }: Props) {
               <li key={`${d.defaultCode}:${d.chemin}`} className="ec-card flex flex-wrap items-center justify-between gap-2">
                 <span>
                   {d.titre}
-                  <span className="block text-small text-muted">{noms.get(d.defaultCode) ?? d.defaultCode} · {d.type === "notice" ? "Notice" : "Fiche technique"} (PDF)</span>
+                  <span className="block text-small text-muted">{noms.get(d.defaultCode) ?? d.defaultCode} · {libelleTypeDocument(d.type)} (PDF)</span>
                 </span>
                 <a href={d.chemin} className="inline-flex min-h-11 items-center" aria-label={`Télécharger ${d.titre} (PDF)`}>Télécharger</a>
               </li>

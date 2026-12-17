@@ -6,6 +6,7 @@ import { dbSite } from "@/lib/db/site";
 import type { ContenuProduit } from "@generated/site/client";
 import { invaliderIndexRecherche } from "../recherche/index";
 import { slugArticle, versSlug } from "../slugs";
+import { reordonner } from "./documents";
 import { manquantsPublication, photosDe, textesDe, type DocumentProduit, type PhotoProduit, type TextesProduit } from "./publication";
 
 // Back-office du catalogue (F03, US6, FR-036 à FR-040) : seuls les contenus de présentation se
@@ -121,6 +122,9 @@ export type SaisieContenu = {
   produitsAssocies: string;
   /** Textes de remplacement des photos existantes, dans l'ordre. */
   textesPhotos: string[];
+  /** F29 (FR-019) : chemins des photos et des documents dans l'ordre voulu. */
+  ordrePhotos?: string[];
+  ordreDocuments?: string[];
   photosRetirees: string[];
   documentsRetires: string[];
   nouvellesPhotos: PhotoProduit[];
@@ -174,7 +178,8 @@ export async function enregistrerContenu(reference: string, s: SaisieContenu, au
     if (inconnuesA.length) e.produitsAssocies = `Références inconnues dans Odoo : ${inconnuesA.join(", ")}.`;
   }
 
-  const photos = existant ? photosDe(existant) : [];
+  // Ordre d'abord (les textes saisis suivent l'ordre affiché), puis textes et retraits.
+  const photos = reordonner(existant ? photosDe(existant) : [], (p) => p.chemin, s.ordrePhotos ?? []);
   const gardees = photos
     .map((p, i) => ({ ...p, texteRemplacement: (s.textesPhotos[i] ?? p.texteRemplacement).trim() }))
     .filter((p) => !s.photosRetirees.includes(p.chemin));
@@ -182,7 +187,7 @@ export async function enregistrerContenu(reference: string, s: SaisieContenu, au
   if (toutesPhotos.some((p) => !p.texteRemplacement)) e.photos = "Chaque photo doit avoir un texte de remplacement (description pour les personnes qui ne la voient pas).";
   if (Object.keys(e).length) throw new ContenuInvalide(e);
 
-  const documents = (existant && Array.isArray(existant.documents) ? (existant.documents as DocumentProduit[]) : [])
+  const documents = reordonner(existant && Array.isArray(existant.documents) ? (existant.documents as DocumentProduit[]) : [], (d) => d.chemin, s.ordreDocuments ?? [])
     .filter((d) => !s.documentsRetires.includes(d.chemin))
     .concat(s.nouveauxDocuments);
   const textes: TextesProduit = {

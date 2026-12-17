@@ -43,7 +43,15 @@ Aucune tâche commune bloquante : chaque lot est indépendant.
 
 ## Phase 5: User Story 3 — Ordre et types au back-office (P2, lot C)
 
-Réservé : à détailler avant le lot (FR-018 à FR-022).
+**Goal**: types de documents élargis (liste unique) et ordre des photos et des documents réglable au back-office.
+
+**Independent Test**: au back-office, ajouter deux photos, monter la seconde, enregistrer : elle devient « Photo principale » et la première image de la fiche ; un document « Déclaration de conformité CE » s'affiche avec ce libellé sur la fiche.
+
+- [X] T017 [US3] Liste unique `TYPES_DOCUMENT` (clés `notice` et `fiche_technique` conservées), `libelleTypeDocument`, `reordonner` dans src/domaine/catalogue/documents.ts
+- [X] T018 [US3] Type `DocumentProduit` élargi (src/domaine/catalogue/publication.ts, src/domaine/aide/lecture.ts) ; libellés lus depuis la liste (src/ui/catalogue/OngletsFiche.tsx, app/(public)/aide/page.tsx)
+- [X] T019 [US3] Ordre enregistré : `ordrePhotos`, `ordreDocuments` dans src/domaine/catalogue/administration.ts et app/(back-office)/admin/catalogue/actions.ts
+- [X] T020 [US3] Boutons ↑/↓, mention « Photo principale », menu des types dans app/(back-office)/admin/catalogue/[reference]/FormulaireContenu.tsx
+- [X] T021 [US3] Test e2e F29 (ordre, types, fiche) dans tests/e2e/f03/back-office-catalogue.spec.ts ; libellé « Notice d'utilisation » dans tests/e2e/f03/onglets.spec.ts
 
 ## Phase 6: User Story 4 — Variantes en menus, photo par valeur (P2, lot D)
 

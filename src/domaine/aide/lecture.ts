@@ -1,6 +1,7 @@
 import { enApercu } from "@/lib/apercu";
 import { dbSite } from "@/lib/db/site";
 import type { ContenuAide, ThemeAide, TypeContenuAide } from "@generated/site/client";
+import type { TypeDocument } from "@/domaine/catalogue/documents";
 import { normaliserTexte } from "../recherche/normaliser";
 
 // Centre d'aide (F09, US3, FR-011 à FR-014) : contenus publiés, filtres par appareil, logiciel et
@@ -27,7 +28,7 @@ export type Etape = { texte: string; image: string | null; texteRemplacement: st
 export type FiltresAide = { theme?: ThemeAide; reference?: string; recherche?: string; type?: TypeContenuAide };
 
 /** Notice ou fiche technique d'un produit (F03), reprise par le centre d'aide. */
-export type DocumentProduitAide = { titre: string; chemin: string; type: "notice" | "fiche_technique"; defaultCode: string; ficheSlug: string };
+export type DocumentProduitAide = { titre: string; chemin: string; type: TypeDocument; defaultCode: string; ficheSlug: string };
 
 export function etapesDe(c: Pick<ContenuAide, "etapes">): Etape[] {
   return Array.isArray(c.etapes) ? (c.etapes as Etape[]) : [];
@@ -70,7 +71,7 @@ export function trierFaq(questions: ContenuAide[]): ContenuAide[] {
 export async function documentsProduits(reference?: string): Promise<DocumentProduitAide[]> {
   const produits = await dbSite().contenuProduit.findMany({ where: { etat: "publie", ...(reference ? { defaultCode: reference } : {}) }, orderBy: { slug: "asc" } });
   return produits.flatMap((p) =>
-    ((p.documents ?? []) as { chemin: string; titre: string; type: "notice" | "fiche_technique" }[]).map((d) => ({ titre: d.titre, chemin: d.chemin, type: d.type, defaultCode: p.defaultCode, ficheSlug: p.slug })),
+    ((p.documents ?? []) as { chemin: string; titre: string; type: TypeDocument }[]).map((d) => ({ titre: d.titre, chemin: d.chemin, type: d.type, defaultCode: p.defaultCode, ficheSlug: p.slug })),
   );
 }
 

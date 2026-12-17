@@ -16,6 +16,7 @@ import { invaliderDepuisAction } from "@/lib/cache";
 import { centimesDepuisSaisie } from "@/lib/montants";
 import { ecrireParametre, lireParametre } from "@/lib/parametres";
 import { exigerAdministrateur } from "@/lib/roles";
+import { estTypeDocument, type TypeDocument } from "@/domaine/catalogue/documents";
 import { deposerDocument, deposerImage, FichierRefuse } from "@/lib/stockage";
 
 // Back-office du catalogue (F03, US6) : administrateur uniquement pour toute écriture.
@@ -47,7 +48,7 @@ export async function actionEnregistrerContenu(_e: EtatContenu, d: FormData): Pr
     if (doc instanceof File && doc.size > 0) {
       const { chemin, octets } = await deposerDocument(doc);
       const titre = t(d, "nouveauDocumentTitre").trim() || doc.name.replace(/\.pdf$/i, "");
-      nouveauxDocuments.push({ chemin, octets, titre, type: t(d, "nouveauDocumentType") === "fiche_technique" ? "fiche_technique" : "notice" });
+      nouveauxDocuments.push({ chemin, octets, titre, type: estTypeDocument(t(d, "nouveauDocumentType")) ? (t(d, "nouveauDocumentType") as TypeDocument) : "notice" });
     }
   } catch (e) {
     if (e instanceof FichierRefuse) return { erreurs: { fichiers: e.message }, message: "Le contenu n'a pas été enregistré : corrigez les champs signalés." };
@@ -65,6 +66,8 @@ export async function actionEnregistrerContenu(_e: EtatContenu, d: FormData): Pr
     compatibilites: t(d, "compatibilites"),
     produitsAssocies: t(d, "produitsAssocies"),
     textesPhotos: d.getAll("textePhoto").map(String),
+    ordrePhotos: d.getAll("ordrePhoto").map(String),
+    ordreDocuments: d.getAll("ordreDocument").map(String),
     photosRetirees: d.getAll("photoRetiree").map(String),
     documentsRetires: d.getAll("documentRetire").map(String),
     nouvellesPhotos,

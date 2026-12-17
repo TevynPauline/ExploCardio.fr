@@ -92,6 +92,60 @@ test("publication refusée avec la liste de ce qui manque ; rédaction, photo, p
   }
 });
 
+test("F29 : ordre des photos et des documents, types de documents élargis", async ({ page }) => {
+  await connecterNavigateur(page.context(), COMPTES.admin);
+  const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+  try {
+    await page.goto(ADMIN);
+    for (const texte of ["Photo A (test)", "Photo B (test)"]) {
+      await page.getByLabel("Ajouter une photo").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: PNG });
+      await page.getByLabel("Texte de remplacement de la nouvelle photo").fill(texte);
+      await enregistrer(page);
+      await expect(page.getByRole("img", { name: texte })).toBeVisible({ timeout: 15_000 });
+    }
+    // FR-018 : la liste des types vient de la liste unique.
+    const types = page.getByLabel("Type", { exact: true });
+    await expect(types.locator("option")).toHaveText([
+      "Notice d'utilisation", "Fiche technique", "Brochure commerciale", "Déclaration de conformité CE",
+      "Guide d'installation", "Guide de démarrage rapide", "Certificat ou attestation",
+    ]);
+    for (const [titre, type] of [["Doc 1 (test)", "brochure"], ["Doc 2 (test)", "declaration_ce"]] as const) {
+      await page.getByLabel("Ajouter un document").setInputFiles({ name: "doc.pdf", mimeType: "application/pdf", buffer: PDF });
+      await page.getByLabel("Titre du document").fill(titre);
+      await types.selectOption(type);
+      await enregistrer(page);
+      await expect(page.getByRole("button", { name: `Descendre « ${titre} »` })).toBeVisible({ timeout: 15_000 });
+    }
+    await verifierAccessibilite(page);
+
+    // FR-019, FR-020 : la photo montée devient la photo principale, ordre enregistré.
+    const textes = page.getByLabel(/^Texte de remplacement de la photo \d+$/);
+    const nbPhotos = await textes.count();
+    await expect(textes.nth(nbPhotos - 1)).toHaveValue("Photo B (test)");
+    for (let i = nbPhotos - 1; i > 0; i--) await page.getByRole("button", { name: `Monter la photo ${i + 1}` }).click();
+    await expect(textes.first()).toHaveValue("Photo B (test)");
+    await page.getByRole("button", { name: "Monter « Doc 2 (test) »" }).click();
+    await expect(page.getByRole("button", { name: "Monter « Doc 2 (test) »" })).toBeDisabled();
+    await enregistrer(page);
+    await expect(page.getByRole("button", { name: "Enregistrer le contenu" })).toBeEnabled();
+    await page.reload();
+    await expect(textes.first()).toHaveValue("Photo B (test)");
+    await expect(page.getByText("Photo principale", { exact: true })).toBeVisible();
+
+    await page.goto(FICHE);
+    await expect(page.locator("main img").first()).toHaveAttribute("alt", "Photo B (test)");
+    await page.getByRole("tab", { name: /Documents/ }).click().catch(() => {});
+    const docs = page.locator("main").getByText(/Doc [12] \(test\)/);
+    await expect(docs.first()).toHaveText(/Doc 2/);
+    await expect(page.locator("main")).toContainText("Déclaration de conformité CE");
+  } finally {
+    await page.goto(ADMIN);
+    for (const c of await page.getByRole("checkbox", { name: "Retirer" }).all()) await c.check();
+    await enregistrer(page);
+    await expect(page.getByRole("checkbox", { name: "Retirer" })).toHaveCount(0);
+  }
+});
+
 test("retrait du catalogue : l'adresse indique que le produit n'est plus proposé", async ({ page }) => {
   await connecterNavigateur(page.context(), COMPTES.admin);
   try {

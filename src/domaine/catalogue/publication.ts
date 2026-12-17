@@ -1,3 +1,4 @@
+import type { TypeDocument } from "./documents";
 import type { Article } from "@/connecteurs/odoo/interfaces";
 
 // Publication des articles du catalogue (F03, FR-037, US6-5) : un article n'est visible que
@@ -14,7 +15,7 @@ export type TextesProduit = {
 };
 
 export type PhotoProduit = { chemin: string; texteRemplacement: string };
-export type DocumentProduit = { chemin: string; titre: string; type: "notice" | "fiche_technique"; octets: number };
+export type DocumentProduit = { chemin: string; titre: string; type: TypeDocument; octets: number };
 
 /** Ce que le contrôle de publication lit d'un contenu produit. */
 export type ContenuAControler = {

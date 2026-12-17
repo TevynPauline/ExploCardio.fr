@@ -4,6 +4,7 @@ import type { Fiche } from "@/domaine/catalogue/fiches";
 import { AjoutPanier } from "./AjoutPanier";
 import { Disponibilite } from "./Disponibilite";
 import { Onglets, type Onglet } from "./Onglets";
+import { libelleTypeDocument } from "@/domaine/catalogue/documents";
 import { Prix } from "./Prix";
 
 // Onglets d'information de la fiche (F03, US4, FR-018 à FR-020) : un onglet sans contenu
@@ -13,7 +14,6 @@ function taille(octets: number): string {
   return octets >= 1024 * 1024 ? `${(octets / 1024 / 1024).toFixed(1).replace(".", ",")} Mo` : `${Math.max(1, Math.round(octets / 1024))} Ko`;
 }
 
-const TYPES_DOC = { notice: "Notice", fiche_technique: "Fiche technique" } as const;
 
 function Paragraphes({ texte }: { texte: string }) {
   return (
@@ -100,7 +100,7 @@ export function OngletsFiche({ fiche }: { fiche: Fiche }) {
               <a href={d.chemin} target="_blank" rel="noopener">
                 {d.titre}
               </a>{" "}
-              <span className="text-small text-muted">({TYPES_DOC[d.type] ?? "Document"}, PDF, {taille(d.octets)})</span>
+              <span className="text-small text-muted">({libelleTypeDocument(d.type)}, PDF, {taille(d.octets)})</span>
             </li>
           ))}
         </ul>

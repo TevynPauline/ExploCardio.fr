@@ -37,7 +37,7 @@ test("documents : type et taille indiqués, consultables", async ({ page, reques
   await page.goto(OSCAR);
   await page.getByRole("tab", { name: "Documents" }).click();
   const lien = page.getByRole("tabpanel").getByRole("link", { name: /Notice Oscar 2/ });
-  await expect(page.getByRole("tabpanel")).toContainText(/Notice, PDF, \d+ Ko/);
+  await expect(page.getByRole("tabpanel")).toContainText(/Notice d'utilisation, PDF, \d+ Ko/);
   const r = await request.get((await lien.getAttribute("href"))!);
   expect(r.status()).toBe(200);
   expect(r.headers()["content-type"]).toBe("application/pdf");

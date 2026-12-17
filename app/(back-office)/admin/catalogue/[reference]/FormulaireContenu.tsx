@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { TYPES_DOCUMENT } from "@/domaine/catalogue/documents";
 import { classeChamp } from "@/ui/admin";
 import { actionEnregistrerContenu, type EtatContenu } from "../actions";
 
@@ -34,11 +35,37 @@ function Champ({ id, libelle, aide, erreur, children }: { id: string; libelle: s
   );
 }
 
+/** F29 (FR-019, FR-020) : boutons ↑/↓ ; l'ordre est enregistré avec le contenu. */
+function BoutonsOrdre({ i, n, nom, deplacer }: { i: number; n: number; nom: string; deplacer: (de: number, vers: number) => void }) {
+  return (
+    <div className="flex gap-1">
+      <button type="button" className="ec-btn ec-btn--secondary min-h-11 min-w-11 px-0" disabled={i === 0} onClick={() => deplacer(i, i - 1)} aria-label={`Monter ${nom}`}>↑</button>
+      <button type="button" className="ec-btn ec-btn--secondary min-h-11 min-w-11 px-0" disabled={i === n - 1} onClick={() => deplacer(i, i + 1)} aria-label={`Descendre ${nom}`}>↓</button>
+    </div>
+  );
+}
+
+function deplace<T>(liste: T[], de: number, vers: number): T[] {
+  const copie = [...liste];
+  const [x] = copie.splice(de, 1);
+  copie.splice(vers, 0, x!);
+  return copie;
+}
+
 /** Formulaire des contenus d'un produit (F03, US6) : la saisie reste affichée en cas d'erreur. */
 export function FormulaireContenu({ v, madProposee }: { v: Valeurs; madProposee: boolean }) {
   const [etat, action, enCours] = useActionState(actionEnregistrerContenu, initial);
   const router = useRouter();
   const formulaire = useRef<HTMLFormElement>(null);
+  const [photos, setPhotos] = useState(v.photos);
+  const [documents, setDocuments] = useState(v.documents);
+  // Données relues après enregistrement : l'ordre affiché repart de l'ordre enregistré.
+  const [relues, setRelues] = useState(v);
+  if (relues !== v) {
+    setRelues(v);
+    setPhotos(v.photos);
+    setDocuments(v.documents);
+  }
   // Après un enregistrement réussi : données relues (photos, documents) et fichiers vidés.
   useEffect(() => {
     if (!etat.ok) return;
@@ -102,10 +129,16 @@ export function FormulaireContenu({ v, madProposee }: { v: Valeurs; madProposee:
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 font-semibold text-ink">Photos</legend>
         {e.photos ? <p role="alert" className="text-small font-medium">{e.photos}</p> : null}
-        {v.photos.map((p, i) => (
+        {photos.length > 1 ? <p className="text-small text-muted">La première photo est la photo principale : elle apparaît aussi sur les cartes du catalogue. L’ordre est enregistré avec le contenu.</p> : null}
+        {photos.map((p, i) => (
           <div key={p.chemin} className="flex flex-wrap items-end gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element -- aperçu d'une photo téléversée */}
-            <img src={p.chemin} alt={p.texteRemplacement} className="h-16 w-auto rounded-sm" />
+            <input type="hidden" name="ordrePhoto" value={p.chemin} />
+            <div className="flex flex-col gap-1">
+              {/* eslint-disable-next-line @next/next/no-img-element -- aperçu d'une photo téléversée */}
+              <img src={p.chemin} alt={p.texteRemplacement} className="h-16 w-auto rounded-sm" />
+              {i === 0 ? <span className="text-small font-semibold text-ink">Photo principale</span> : null}
+            </div>
+            <BoutonsOrdre i={i} n={photos.length} nom={`la photo ${i + 1}`} deplacer={(de, vers) => setPhotos((l) => deplace(l, de, vers))} />
             <Champ id={`textePhoto-${i}`} libelle={`Texte de remplacement de la photo ${i + 1}`}>
               <input id={`textePhoto-${i}`} name="textePhoto" defaultValue={p.texteRemplacement} className={classeChamp} />
             </Champ>
@@ -126,10 +159,15 @@ export function FormulaireContenu({ v, madProposee }: { v: Valeurs; madProposee:
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 font-semibold text-ink">Documents (PDF)</legend>
-        {v.documents.map((d) => (
-          <label key={d.chemin} className="flex min-h-11 items-center gap-2">
-            <input type="checkbox" name="documentRetire" value={d.chemin} className="size-5" /> Retirer « {d.titre} »
-          </label>
+        {documents.map((d, i) => (
+          <div key={d.chemin} className="flex flex-wrap items-center gap-3">
+            <input type="hidden" name="ordreDocument" value={d.chemin} />
+            <BoutonsOrdre i={i} n={documents.length} nom={`« ${d.titre} »`} deplacer={(de, vers) => setDocuments((l) => deplace(l, de, vers))} />
+            <span className="min-w-0 flex-1">{d.titre} <span className="text-small text-muted">({TYPES_DOCUMENT[d.type as keyof typeof TYPES_DOCUMENT] ?? "Document"})</span></span>
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" name="documentRetire" value={d.chemin} className="size-5" /> Retirer
+            </label>
+          </div>
         ))}
         <div className="grid gap-3 sm:grid-cols-3">
           <Champ id="nouveauDocument" libelle="Ajouter un document" aide="PDF, 10 Mo au plus.">
@@ -140,8 +178,9 @@ export function FormulaireContenu({ v, madProposee }: { v: Valeurs; madProposee:
           </Champ>
           <Champ id="nouveauDocumentType" libelle="Type">
             <select id="nouveauDocumentType" name="nouveauDocumentType" className={classeChamp}>
-              <option value="notice">Notice</option>
-              <option value="fiche_technique">Fiche technique</option>
+              {Object.entries(TYPES_DOCUMENT).map(([cle, libelle]) => (
+                <option key={cle} value={cle}>{libelle}</option>
+              ))}
             </select>
           </Champ>
         </div>
