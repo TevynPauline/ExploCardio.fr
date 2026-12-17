@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   // (src/lib/stockage.ts). Actions réservées à l'équipe pour les gros fichiers.
   // Construction : 2 processus pour le pré-rendu (limite de connexions de la base, voir src/lib/db/pool.ts).
   experimental: { serverActions: { bodySizeLimit: "52mb" }, cpus: 2 },
+  // Construction sur Scalingo (seules ses applications ont SCALINGO_POSTGRESQL_URL) : pas de
+  // vérification des types, qui dépasse la mémoire du conteneur (NODE_OPTIONS 320 Mo). On ne
+  // déploie qu'un commit dont la CI (tsc et next build complets) est au vert.
+  typescript: { ignoreBuildErrors: Boolean(process.env.SCALINGO_POSTGRESQL_URL) && process.env.CI !== "true" },
   // Site de démonstration : aucune réponse indexable, fichiers statiques compris (FR-035).
   // F21 (FR-001) : sauf sur les adresses de la page d'attente, dont le proxy règle l'indexation.
   // F27 (FR-039) : l'ancienne page Hébergement est fondue dans « Informatique médicale ».
