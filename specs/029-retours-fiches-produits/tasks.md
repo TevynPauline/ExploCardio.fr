@@ -69,7 +69,15 @@ Aucune tâche commune bloquante : chaque lot est indépendant.
 
 ## Phase 7: User Story 5 — Disponibilité des kits (P3, lot E)
 
-Réservé : à détailler avant le lot (FR-031 à FR-034).
+**Goal**: un kit (nomenclature « kit » d'Odoo) affiche une disponibilité calculée depuis ses composants, sans rien écrire dans Odoo.
+
+**Independent Test**: tests du mode réel avec un faux Odoo : tous composants en stock → disponible ; composant manquant avec délai → « Expédié sous N jours » (N le plus long) ; sans délai → indisponible et refusé avant paiement.
+
+- [X] T029 [US5] Règle commune `disponibiliteKit`, `kitsEnStock`, `delaiReassortKit` dans src/connecteurs/odoo/kits.ts, tests dans tests/unit/f29/kits.test.ts
+- [X] T030 [US5] Lecture seule de `mrp.bom` (phantom), `mrp.bom.line`, stock et fournisseurs des composants non publiés ; calcul de la disponibilité des variantes kit dans src/connecteurs/odoo/real/instantane.ts
+- [X] T031 [US5] Vérification avant paiement par composant et quantité (src/connecteurs/odoo/real/stock.ts) — FR-033
+- [X] T032 [US5] Démonstration : un pack ne compte plus son propre stock, seulement ses composants (src/connecteurs/odoo/demo/disponibilite.ts) — FR-034
+- [X] T033 [US5] Tests du mode réel avec faux Odoo dans tests/unit/odoo-reel/kits.test.ts
 
 ## Dependencies & Execution Order
 

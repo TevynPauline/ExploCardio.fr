@@ -65,7 +65,14 @@ export async function etatsAchat(variantes: (VarianteAvecStock & { composants: s
   }
   const resultat = new Map<string, EtatDisponibilite>();
   for (const v of variantes) {
-    resultat.set(v.defaultCode, v.composants.reduce((e, c) => moinsBonne(e, etats.get(c) ?? { etat: "indisponible" }), etats.get(v.defaultCode)!));
+    // F29 (FR-032) : comme un kit d'Odoo, un pack n'a pas de stock propre ; seuls ses composants
+    // comptent (disponible, sinon le plus long délai des manquants, sinon indisponible).
+    resultat.set(
+      v.defaultCode,
+      v.composants.length
+        ? v.composants.reduce<EtatDisponibilite>((e, c) => moinsBonne(e, etats.get(c) ?? { etat: "indisponible" }), { etat: "disponible" })
+        : etats.get(v.defaultCode)!,
+    );
   }
   return resultat;
 }

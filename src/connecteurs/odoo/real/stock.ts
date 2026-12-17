@@ -2,6 +2,7 @@ import type { Disponibilite, LigneReservation, StockOdoo } from "../interfaces";
 import { NotFound, OutOfStock } from "../../erreurs";
 import { implementationRefusee } from "../../non-livre";
 import type { Instantane } from "./instantane";
+import { disponibiliteKit } from "../kits";
 
 // Domaine « Stock et parc » en mode réel (F14, R6) : lectures au lot 1 ; au lot 3, la
 // réservation avant paiement vérifie seulement la quantité libre (plan-lots-2-3.md D5) : le
@@ -30,7 +31,8 @@ export function creerStockReel(instantane: () => Promise<Instantane>): StockOdoo
         const trouve = i.parReference.get(l.defaultCode);
         if (!trouve) throw new NotFound("Article", l.defaultCode);
         const v = trouve.variante;
-        if (l.quantite > v.quantiteLibre && v.delaiReassortJours === null) manquants.push(l.defaultCode);
+        // F29 (FR-033) : un kit suit la règle de ses composants pour la quantité commandée.
+        if (v.kit ? disponibiliteKit(v.kit, l.quantite).etat === "indisponible" : l.quantite > v.quantiteLibre && v.delaiReassortJours === null) manquants.push(l.defaultCode);
       }
       if (manquants.length) throw new OutOfStock(manquants);
       return { reference: `RES-${cle}` };

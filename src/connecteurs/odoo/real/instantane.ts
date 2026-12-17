@@ -5,6 +5,7 @@ import { rattachementDe, type CodeRubrique, type Correspondance } from "./corres
 import { normaliser } from "./normaliser";
 import { CHAMPS_REGLE, regleNonGeree, type Cible, type RegleOdoo } from "./prix";
 import { lireProprietes } from "./proprietes";
+import { delaiReassortKit, disponibiliteKit, kitsEnStock, type ComposantKit } from "../kits";
 
 // Instantané du catalogue d'Odoo (F14, lot 1) : une lecture groupée en quelques `search_read`,
 // assemblée en articles et variantes, avec les anomalies du rapport de contrôle. Gardé en
@@ -21,6 +22,8 @@ export type VarianteLue = {
   achat: EtatDisponibilite;
   delaiReassortJours: number | null;
   cible: Cible;
+  /** F29 (FR-031) : composants d'une variante vendue en kit ; absent sinon. */
+  kit?: ComposantKit[];
 };
 
 export type ModeleLu = {
@@ -149,7 +152,61 @@ async function lire(client: ClientOdoo) {
       ? client.searchRead<Enregistrement & { product_id: unknown; product_qty: number }>("stock.lot", [["product_id", "in", idsSuivies]], ["product_id", "product_qty"])
       : Promise.resolve([]),
   ]);
-  return { categories, templates, taxes, listes, variantes, fournisseurs, regles, lots, valeurs, studio };
+  const kits = await lireKits(client, idsModeles, variantes, fournisseurs, contexte);
+  return { categories, templates, taxes, listes, variantes, fournisseurs, regles, lots, valeurs, studio, kits };
+}
+
+type Nomenclature = Enregistrement & { product_tmpl_id: unknown; product_id: unknown; product_qty: number };
+type LigneNomenclature = Enregistrement & { bom_id: unknown; product_id: unknown; product_qty: number };
+
+/**
+ * F29, lot E (FR-031) : nomenclatures « kit » (mrp.bom de type phantom) des produits lus, et
+ * stock et délai fournisseur de leurs composants (souvent non publiés, donc lus à part).
+ * Lecture seule. Sans le module Fabrication, aucun kit : la base reste lisible.
+ */
+async function lireKits(
+  client: ClientOdoo,
+  idsModeles: number[],
+  variantes: Variant[],
+  fournisseurs: { product_tmpl_id: unknown; product_id: unknown; delay: number }[],
+  contexte: Record<string, unknown>,
+) {
+  let nomenclatures: Nomenclature[];
+  try {
+    nomenclatures = await client.searchRead<Nomenclature>(
+      "mrp.bom",
+      [["type", "=", "phantom"], ["active", "=", true], ["product_tmpl_id", "in", idsModeles]],
+      ["product_tmpl_id", "product_id", "product_qty"],
+      { ordre: "sequence, id" },
+    );
+  } catch {
+    return { nomenclatures: [], lignes: [], composants: new Map<number, { libre: number; delaiJours: number | null }>() };
+  }
+  if (!nomenclatures.length) return { nomenclatures, lignes: [], composants: new Map<number, { libre: number; delaiJours: number | null }>() };
+  const lignes = await client.searchRead<LigneNomenclature>("mrp.bom.line", [["bom_id", "in", nomenclatures.map((n) => n.id)]], ["bom_id", "product_id", "product_qty"]);
+  const idsComposants = [...new Set(lignes.map((l) => idDe(l.product_id)).filter((x): x is number => x !== null))];
+  const connus = new Map(variantes.map((v) => [v.id, v]));
+  const aLire = idsComposants.filter((id) => !connus.has(id));
+  const lus = aLire.length
+    ? await client.searchRead<Enregistrement & { product_tmpl_id: unknown; free_qty: number }>("product.product", [["id", "in", aLire]], ["product_tmpl_id", "free_qty"], { contexte })
+    : [];
+  const tous = [...idsComposants.flatMap((id) => (connus.has(id) ? [connus.get(id)!] : [])), ...lus];
+  const modelesAutres = [...new Set(lus.map((v) => idDe(v.product_tmpl_id)).filter((x): x is number => x !== null))];
+  const autresFournisseurs = modelesAutres.length
+    ? await client.searchRead<Enregistrement & { product_tmpl_id: unknown; product_id: unknown; delay: number }>(
+        "product.supplierinfo",
+        [["product_tmpl_id", "in", modelesAutres]],
+        ["product_tmpl_id", "product_id", "delay"],
+        { ordre: "sequence, id" },
+      )
+    : [];
+  const fournisseursTous = [...fournisseurs, ...autresFournisseurs];
+  const composants = new Map<number, { libre: number; delaiJours: number | null }>();
+  for (const v of tous) {
+    const f = fournisseursTous.find((x) => idDe(x.product_id) === v.id) ?? fournisseursTous.find((x) => idDe(x.product_tmpl_id) === idDe(v.product_tmpl_id) && !idDe(x.product_id));
+    composants.set(v.id, { libre: Math.max(0, Math.floor(v.free_qty ?? 0)), delaiJours: f && f.delay > 0 ? f.delay : null });
+  }
+  return { nomenclatures, lignes, composants };
 }
 
 type Lu = Awaited<ReturnType<typeof lire>>;
@@ -186,6 +243,21 @@ export function assembler(lu: Lu, correspondance: Correspondance): Instantane {
       }
     }
   }
+  // F29 (FR-032) : composition d'une variante vendue en kit (nomenclature de la variante,
+  // sinon celle du modèle) ; null si ce n'est pas un kit.
+  const compositionKit = (varianteId: number, modeleId: number): ComposantKit[] | null => {
+    const n =
+      lu.kits.nomenclatures.find((b) => idDe(b.product_id) === varianteId) ??
+      lu.kits.nomenclatures.find((b) => idDe(b.product_tmpl_id) === modeleId && !idDe(b.product_id));
+    if (!n) return null;
+    const parKit = n.product_qty > 0 ? n.product_qty : 1;
+    return lu.kits.lignes
+      .filter((l) => idDe(l.bom_id) === n.id)
+      .map((l) => {
+        const c = lu.kits.composants.get(idDe(l.product_id) ?? -1);
+        return { quantite: l.product_qty / parKit, libre: c?.libre ?? 0, delaiJours: c?.delaiJours ?? null };
+      });
+  };
   const taxe = new Map(lu.taxes.map((t) => [t.id, t]));
   const valeur = new Map(lu.valeurs.map((v) => [v.id, v]));
   const listeParDefaut = lu.listes[0]?.id ?? null;
@@ -282,7 +354,9 @@ export function assembler(lu: Lu, correspondance: Correspondance): Instantane {
       const fournisseur =
         lu.fournisseurs.find((f) => idDe(f.product_id) === v.id) ?? lu.fournisseurs.find((f) => idDe(f.product_tmpl_id) === t.id && !idDe(f.product_id));
       const delai = fournisseur && fournisseur.delay > 0 ? fournisseur.delay : null;
-      const libre = Math.max(0, Math.floor(v.free_qty ?? 0));
+      const kit = compositionKit(v.id, t.id);
+      // Kit : stock et délai calculés depuis les composants (le kit n'a pas de stock propre).
+      const libre = kit ? kitsEnStock(kit) : Math.max(0, Math.floor(v.free_qty ?? 0));
       variantesLues.push({
         id: v.id,
         defaultCode: code,
@@ -291,8 +365,9 @@ export function assembler(lu: Lu, correspondance: Correspondance): Instantane {
         attributs,
         prixHt: Math.round(v.lst_price * 100),
         quantiteLibre: libre,
-        achat: libre > 0 ? { etat: "disponible" } : delai ? { etat: "delai", delaiJours: delai } : { etat: "indisponible" },
-        delaiReassortJours: delai,
+        achat: kit ? disponibiliteKit(kit) : libre > 0 ? { etat: "disponible" } : delai ? { etat: "delai", delaiJours: delai } : { etat: "indisponible" },
+        delaiReassortJours: kit ? delaiReassortKit(kit) : delai,
+        ...(kit ? { kit } : {}),
         cible: { varianteId: v.id, modeleId: t.id, categories: chaine(idCategorie), prixVente: v.lst_price },
       });
     }
