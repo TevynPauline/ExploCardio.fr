@@ -11,6 +11,8 @@ import { codeCategorie } from "@/connecteurs/odoo/categories";
 type Variante = {
   defaultCode: string;
   configuration?: string;
+  /** F29 : caractéristiques d'Odoo (Taille, Raccord…), dans l'ordre d'Odoo. */
+  attributs?: Record<string, string>;
   referenceFabricant?: string;
   prixHt: number; // euros HT
   /** Unités par conditionnement (F03) ; 1 par défaut. */
@@ -349,10 +351,14 @@ export const MODELES: Modele[] = [
     formules: ["achat"],
     compatibleAvec: ["EC-SUN-OSCAR2", "EC-SUN-OSCAR2-SPHYG"],
     variantes: [
-      { defaultCode: "EC-SUN-ORBIT-S", configuration: "18-26 cm", referenceFabricant: "98-0239-21", prixHt: 59, stock: { quantite: 40 } },
-      { defaultCode: "EC-SUN-ORBIT-M", configuration: "26-34 cm", referenceFabricant: "98-0239-22", prixHt: 59, stock: { quantite: 60 } },
-      { defaultCode: "EC-SUN-ORBIT-L", configuration: "32-44 cm", referenceFabricant: "98-0239-23", prixHt: 64, stock: { quantite: 30 } },
-      { defaultCode: "EC-SUN-ORBIT-XL", configuration: "42-55 cm", referenceFabricant: "98-0239-24", prixHt: 69, stock: { quantite: 15 } },
+      // F29 : deux caractéristiques (Taille, Raccord) ; le raccord baïonnette n'existe qu'en M et L,
+      // pour montrer les combinaisons grisées. Raccord fictif (démonstration).
+      { defaultCode: "EC-SUN-ORBIT-S", configuration: "18-26 cm", attributs: { Taille: "18-26 cm", Raccord: "Luer" }, referenceFabricant: "98-0239-21", prixHt: 59, stock: { quantite: 40 } },
+      { defaultCode: "EC-SUN-ORBIT-M", configuration: "26-34 cm", attributs: { Taille: "26-34 cm", Raccord: "Luer" }, referenceFabricant: "98-0239-22", prixHt: 59, stock: { quantite: 60 } },
+      { defaultCode: "EC-SUN-ORBIT-L", configuration: "32-44 cm", attributs: { Taille: "32-44 cm", Raccord: "Luer" }, referenceFabricant: "98-0239-23", prixHt: 64, stock: { quantite: 30 } },
+      { defaultCode: "EC-SUN-ORBIT-XL", configuration: "42-55 cm", attributs: { Taille: "42-55 cm", Raccord: "Luer" }, referenceFabricant: "98-0239-24", prixHt: 69, stock: { quantite: 15 } },
+      { defaultCode: "EC-SUN-ORBIT-M-BAI", configuration: "26-34 cm, baïonnette", attributs: { Taille: "26-34 cm", Raccord: "Baïonnette" }, prixHt: 62, stock: { quantite: 12 } },
+      { defaultCode: "EC-SUN-ORBIT-L-BAI", configuration: "32-44 cm, baïonnette", attributs: { Taille: "32-44 cm", Raccord: "Baïonnette" }, prixHt: 66, stock: { quantite: 0, delaiJours: 8 } },
     ],
   },
   {
@@ -676,6 +682,7 @@ export async function remplirCatalogue(db: PrismaClient): Promise<{ modeles: num
         defaultCode: v.defaultCode,
         referenceFabricant: v.referenceFabricant ?? null,
         configuration: v.configuration ?? null,
+        attributs: v.attributs ?? {},
         prixHtCentimes: euros(v.prixHt),
         quantiteParLot: v.quantiteParLot ?? 1,
         composants: v.composants ?? [],

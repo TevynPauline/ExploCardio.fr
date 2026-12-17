@@ -146,6 +146,36 @@ test("F29 : ordre des photos et des documents, types de documents élargis", asy
   }
 });
 
+test("F29 : photo rattachée à une valeur de caractéristique (« Afficher pour »)", async ({ page }) => {
+  await connecterNavigateur(page.context(), COMPTES.admin);
+  const ORBIT = "/admin/catalogue/EC-SUN-ORBIT-S";
+  const [avant] = await requete<{ photos: unknown }>("site", `SELECT photos FROM contenu_produit WHERE "defaultCode" = 'EC-SUN-ORBIT-S'`, []);
+  try {
+    await page.goto(ORBIT);
+    for (const [texte, valeur] of [["Brassard Orbit (photo commune, test)", ""], ["Brassard Orbit baïonnette (test)", "Raccord : Baïonnette"]] as const) {
+      await page.getByLabel("Ajouter une photo").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: PNG });
+      await page.getByLabel("Texte de remplacement de la nouvelle photo").fill(texte);
+      if (valeur) await page.locator("#nouvellePhotoValeur").selectOption({ label: valeur });
+      await enregistrer(page);
+      await expect(page.getByRole("img", { name: texte })).toBeVisible({ timeout: 15_000 });
+    }
+    await page.reload();
+    const derniere = page.locator('select[name="photoValeur"]').last();
+    await expect(derniere.locator("option:checked")).toHaveText("Raccord : Baïonnette");
+
+    // FR-029 : la photo de la valeur n'apparaît que pour cette valeur, en premier.
+    await page.goto("/holter-tensionnel/suntech-brassard-mapa-orbit?config=EC-SUN-ORBIT-M");
+    const galerie = page.locator("main img").first();
+    await expect(page.locator("main").getByRole("img", { name: "Brassard Orbit baïonnette (test)" })).toHaveCount(0);
+    await page.locator("main").getByLabel("Raccord").selectOption("Baïonnette");
+    await expect(galerie).toHaveAttribute("alt", "Brassard Orbit baïonnette (test)");
+    await page.locator("main").getByLabel("Raccord").selectOption("Luer");
+    await expect(galerie).not.toHaveAttribute("alt", "Brassard Orbit baïonnette (test)");
+  } finally {
+    await requete("site", `UPDATE contenu_produit SET photos = $1 WHERE "defaultCode" = 'EC-SUN-ORBIT-S'`, [JSON.stringify(avant?.photos ?? [])]);
+  }
+});
+
 test("retrait du catalogue : l'adresse indique que le produit n'est plus proposé", async ({ page }) => {
   await connecterNavigateur(page.context(), COMPTES.admin);
   try {

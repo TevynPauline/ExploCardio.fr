@@ -10,6 +10,13 @@ import { sessionCourante } from "@/lib/roles";
 import { Card, Kicker, Retour } from "@/ui";
 import { actionPublier, actionRetirer } from "../actions";
 import { FormulaireContenu } from "./FormulaireContenu";
+
+/** F29 (FR-028) : valeurs de caractéristiques d'Odoo du produit, pour « Afficher pour ». */
+function valeursAttributs(variantes: { attributs: Record<string, string> }[]): { attribut: string; valeur: string }[] {
+  const vues = new Map<string, { attribut: string; valeur: string }>();
+  for (const v of variantes) for (const [attribut, valeur] of Object.entries(v.attributs ?? {})) vues.set(`${attribut}\u0000${valeur}`, { attribut, valeur });
+  return [...vues.values()];
+}
 import { RappelPatient } from "@/ui/admin";
 
 export const metadata: Metadata = { title: "Contenu d'un produit" };
@@ -135,6 +142,7 @@ export default async function ContenuProduit({
         {admin ? (
           <FormulaireContenu
             madProposee={Boolean(article?.formules.includes("mise_a_disposition"))}
+            valeursAttributs={valeursAttributs(article?.variantes ?? [])}
             v={{
               reference,
               slug: contenu?.slug ?? (article ? slugArticle(article.marque, article.nom) : ""),

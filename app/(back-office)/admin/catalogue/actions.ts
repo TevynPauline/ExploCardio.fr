@@ -34,6 +34,16 @@ export type EtatContenu = { erreurs: Record<string, string>; message?: string; o
 
 const t = (d: FormData, n: string) => String(d.get(n) ?? "");
 
+/** « Afficher pour » (F29, FR-028) : ["Couleur","Rouge"] → { attribut, valeur } ; vide → toutes. */
+function lireValeur(brut: string): { attribut: string; valeur: string } | null {
+  try {
+    const [attribut, valeur] = JSON.parse(brut) as unknown[];
+    return typeof attribut === "string" && typeof valeur === "string" && attribut && valeur ? { attribut, valeur } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function actionEnregistrerContenu(_e: EtatContenu, d: FormData): Promise<EtatContenu> {
   const a = await auteur();
   const reference = t(d, "reference");
@@ -42,7 +52,8 @@ export async function actionEnregistrerContenu(_e: EtatContenu, d: FormData): Pr
   try {
     const photo = d.get("nouvellePhoto");
     if (photo instanceof File && photo.size > 0) {
-      nouvellesPhotos.push({ chemin: await deposerImage(photo, "produits"), texteRemplacement: t(d, "nouvellePhotoTexte").trim() });
+      const valeur = lireValeur(t(d, "nouvellePhotoValeur"));
+      nouvellesPhotos.push({ chemin: await deposerImage(photo, "produits"), texteRemplacement: t(d, "nouvellePhotoTexte").trim(), ...(valeur ? { valeur } : {}) });
     }
     const doc = d.get("nouveauDocument");
     if (doc instanceof File && doc.size > 0) {
@@ -66,6 +77,7 @@ export async function actionEnregistrerContenu(_e: EtatContenu, d: FormData): Pr
     compatibilites: t(d, "compatibilites"),
     produitsAssocies: t(d, "produitsAssocies"),
     textesPhotos: d.getAll("textePhoto").map(String),
+    valeursPhotos: d.getAll("photoValeur").map((x) => lireValeur(String(x))),
     ordrePhotos: d.getAll("ordrePhoto").map(String),
     ordreDocuments: d.getAll("ordreDocument").map(String),
     photosRetirees: d.getAll("photoRetiree").map(String),

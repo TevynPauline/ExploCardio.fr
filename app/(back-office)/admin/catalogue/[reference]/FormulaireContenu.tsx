@@ -18,7 +18,7 @@ type Valeurs = {
   garantie: string;
   compatibilites: string;
   produitsAssocies: string;
-  photos: { chemin: string; texteRemplacement: string }[];
+  photos: { chemin: string; texteRemplacement: string; valeur?: { attribut: string; valeur: string } }[];
   documents: { chemin: string; titre: string; type: string; octets: number }[];
 };
 
@@ -53,7 +53,23 @@ function deplace<T>(liste: T[], de: number, vers: number): T[] {
 }
 
 /** Formulaire des contenus d'un produit (F03, US6) : la saisie reste affichée en cas d'erreur. */
-export function FormulaireContenu({ v, madProposee }: { v: Valeurs; madProposee: boolean }) {
+/** Valeur du choix « Afficher pour » : vide = toutes les variantes. */
+const cleValeur = (x?: { attribut: string; valeur: string }) => (x ? JSON.stringify([x.attribut, x.valeur]) : "");
+
+function AfficherPour({ id, name, valeurs, choisie }: { id: string; name: string; valeurs: { attribut: string; valeur: string }[]; choisie?: { attribut: string; valeur: string } }) {
+  return (
+    <Champ id={id} libelle="Afficher pour">
+      <select id={id} name={name} defaultValue={cleValeur(choisie)} className={classeChamp}>
+        <option value="">Toutes les variantes</option>
+        {valeurs.map((x) => (
+          <option key={cleValeur(x)} value={cleValeur(x)}>{x.attribut} : {x.valeur}</option>
+        ))}
+      </select>
+    </Champ>
+  );
+}
+
+export function FormulaireContenu({ v, madProposee, valeursAttributs = [] }: { v: Valeurs; madProposee: boolean; valeursAttributs?: { attribut: string; valeur: string }[] }) {
   const [etat, action, enCours] = useActionState(actionEnregistrerContenu, initial);
   const router = useRouter();
   const formulaire = useRef<HTMLFormElement>(null);
@@ -142,6 +158,8 @@ export function FormulaireContenu({ v, madProposee }: { v: Valeurs; madProposee:
             <Champ id={`textePhoto-${i}`} libelle={`Texte de remplacement de la photo ${i + 1}`}>
               <input id={`textePhoto-${i}`} name="textePhoto" defaultValue={p.texteRemplacement} className={classeChamp} />
             </Champ>
+            {/* F29 (FR-028) : photo propre à une valeur (« Couleur : Rouge »), sinon commune. */}
+            {valeursAttributs.length ? <AfficherPour id={`valeurPhoto-${i}`} name="photoValeur" valeurs={valeursAttributs} choisie={p.valeur} /> : <input type="hidden" name="photoValeur" value={cleValeur(p.valeur)} />}
             <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" name="photoRetiree" value={p.chemin} className="size-5" /> Retirer
             </label>
@@ -154,6 +172,7 @@ export function FormulaireContenu({ v, madProposee }: { v: Valeurs; madProposee:
           <Champ id="nouvellePhotoTexte" libelle="Texte de remplacement de la nouvelle photo" aide="Obligatoire : décrivez la photo en quelques mots.">
             <input id="nouvellePhotoTexte" name="nouvellePhotoTexte" aria-describedby="nouvellePhotoTexte-aide" className={classeChamp} />
           </Champ>
+          {valeursAttributs.length ? <AfficherPour id="nouvellePhotoValeur" name="nouvellePhotoValeur" valeurs={valeursAttributs} /> : null}
         </div>
       </fieldset>
 

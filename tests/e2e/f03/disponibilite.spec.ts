@@ -96,7 +96,7 @@ test("un pack suit la disponibilité de ses composants", async ({ page, browser,
     await page.goto("/holter-ecg/dms-300-4l?formule=achat&config=EC-DMS-3004L-PACK");
     await expect(page.getByTestId("panneau-formule")).toContainText("Indisponible");
     // L'autre configuration, sans ce composant, reste commandable (cas limite de la spec).
-    await page.locator("main").getByText("Enregistreur + logiciel Cloud").click();
+    await page.locator("main").getByLabel("Configuration").selectOption("Enregistreur + logiciel Cloud");
     await expect(page.getByTestId("panneau-formule").getByRole("button", { name: "Ajouter au panier" })).toBeVisible();
   } finally {
     await modifierStock(admin, /DMS 300-4L — Enregistreur seul/, { quantite: avant.quantite, etat: avant.etatHorsStock as "delai", delai: avant.delaiJours });

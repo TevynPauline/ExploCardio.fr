@@ -20,9 +20,9 @@ test("fiche à variantes : TTC et HT changent ensemble avec la configuration", a
   await verifierPrixTtcDabord(panneau);
   const prix = panneau.locator("[data-prix-ttc]").first();
   const avant = await prix.getAttribute("data-prix-ttc");
-  const configs = page.locator("main").getByRole("radio");
+  const configs = page.locator("main").getByLabel("Configuration").locator("option");
   if ((await configs.count()) > 1) {
-    await configs.nth(1).check({ force: true });
+    await page.locator("main").getByLabel("Configuration").selectOption({ index: 1 });
     await expect(prix).not.toHaveAttribute("data-prix-ttc", avant!);
     await verifierPrixTtcDabord(panneau);
   }

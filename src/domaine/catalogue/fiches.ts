@@ -20,6 +20,8 @@ export { FORMULE_PAR_SLUG, SLUG_FORMULE, type FormuleFiche } from "./formules";
 export type VarianteFiche = {
   defaultCode: string;
   configuration: string | null;
+  /** Caractéristiques d'Odoo (Taille, Raccord…), dans l'ordre d'Odoo (F29, FR-023). */
+  attributs: Record<string, string>;
   referenceFabricant: string | null;
   prixHt: number;
   prixCatalogueHt: number;
@@ -116,6 +118,7 @@ function variantesDe(
     return {
       defaultCode: v.defaultCode,
       configuration: v.configuration,
+      attributs: v.attributs ?? {},
       referenceFabricant: v.referenceFabricant,
       prixHt,
       prixCatalogueHt: v.prixHt,

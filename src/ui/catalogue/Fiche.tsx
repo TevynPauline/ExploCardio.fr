@@ -105,7 +105,7 @@ export async function Fiche({ cle, slug, parametres }: Props) {
       <div className="grid gap-8 lg:grid-cols-2">
         {/* F29 (FR-010) : la photo reste visible pendant le défilement des informations. */}
         <div className="lg:sticky lg:top-32 lg:self-start">
-          <Galerie photos={f.photos} nom={f.nom} />
+          <Galerie photos={f.photos} nom={f.nom} attributsInitiaux={(f.variantes.find((v) => v.defaultCode === un(parametres.config)) ?? f.variantes[0])?.attributs} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-col gap-2">

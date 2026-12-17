@@ -7,6 +7,8 @@ import { SLUG_FORMULE, type FormuleFiche } from "@/domaine/catalogue/formules";
 import { prixTexte } from "@/domaine/catalogue/prix";
 import { AjoutPanier } from "./AjoutPanier";
 import { Disponibilite } from "./Disponibilite";
+import { MenusVariantes } from "./MenusVariantes";
+import { publierVariante } from "./varianteAffichee";
 import { Prix } from "./Prix";
 
 // Sélecteur de formule de la fiche équipement (F03, US2, FR-011 à FR-017) : le choix de la
@@ -56,6 +58,7 @@ export function SelecteurFormule({ nom, formules, variantes, contenuPackMad, men
   );
   const variante = possibles.find((v) => v.defaultCode === config) ?? possibles[0]!;
 
+  useEffect(() => publierVariante(variante.attributs), [variante.attributs]);
   // Adresse partageable : ?formule=…&config=…
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -95,19 +98,8 @@ export function SelecteurFormule({ nom, formules, variantes, contenuPackMad, men
         <p className="font-semibold text-ink">{libelleFormule(formules[0]!)}</p>
       ) : null}
 
-      {possibles.length > 1 ? (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 font-semibold text-ink">Configuration</legend>
-          <div className="flex flex-wrap gap-2">
-            {possibles.map((v) => (
-              <label key={v.defaultCode} className={classePilule}>
-                <input type="radio" name="configuration" value={v.defaultCode} checked={variante.defaultCode === v.defaultCode} onChange={() => setConfig(v.defaultCode)} className="sr-only" />
-                {v.configuration ?? "Standard"}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : null}
+      {/* F29 (FR-023, FR-027) : variantes en menus déroulants ; la formule reste en pilules. */}
+      <MenusVariantes variantes={possibles} code={variante.defaultCode} defaut="Configuration" onChoix={setConfig} />
 
       <div aria-live="polite" className="ec-card flex flex-col gap-3" data-testid="panneau-formule">
         {formule === "achat" ? (

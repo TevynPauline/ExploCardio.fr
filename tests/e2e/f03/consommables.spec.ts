@@ -11,7 +11,7 @@ test("fiche consommable : prix unitaire et par lot, conditionnements, paliers ; 
   await page.goto(ELECTRODES);
   await verifierAccessibilite(page);
   const main = page.locator("main");
-  await expect(main.getByRole("radio", { name: "Boîte de 50" })).toBeChecked();
+  await expect(main.getByLabel("Conditionnement")).toHaveValue("Boîte de 50"); // F29 : menu déroulant
   await expect(main).toContainText("le lot de 50");
   await expect(main).toContainText("l’unité");
   await expect(main).toContainText("Prix dégressifs");
@@ -30,7 +30,7 @@ test("fiche consommable : prix unitaire et par lot, conditionnements, paliers ; 
   await expect(main.getByRole("row", { name: /10 et plus/ })).toHaveAttribute("aria-current", "true");
   await expect(total).toContainText("150,00 € HT"); // 10 × 15,00
 
-  await main.getByText("Carton de 500").click();
+  await main.getByLabel("Conditionnement").selectOption("Carton de 500");
   await expect(main).toContainText("le lot de 500");
 });
 
@@ -63,4 +63,25 @@ test("SC-006 : un consommable compatible trouvé depuis un équipement et ajout�
   expect(Date.now() - debut).toBeLessThan(60_000);
   await page.goto("/panier");
   await expect(page.locator("main")).toContainText("Électrodes Holter");
+});
+
+test("F29 : un menu par caractéristique d'Odoo, combinaison impossible grisée, photo et adresse suivent", async ({ page }) => {
+  await page.goto("/holter-tensionnel/suntech-brassard-mapa-orbit");
+  const main = page.locator("main");
+  const taille = main.getByLabel("Taille");
+  const raccord = main.getByLabel("Raccord");
+  await expect(main.getByLabel("Conditionnement")).toHaveCount(0);
+  await expect(taille).toHaveValue("18-26 cm");
+  // FR-024 : baïonnette n'existe pas en 18-26 cm.
+  await expect(raccord.locator("option", { hasText: "Baïonnette" })).toBeDisabled();
+  await expect(raccord.locator("option", { hasText: "Baïonnette" })).toContainText("non disponible dans cette combinaison");
+  await taille.selectOption("26-34 cm");
+  await raccord.selectOption("Baïonnette");
+  // FR-025 : référence, prix et adresse suivent.
+  await expect(main).toContainText("Réf. EC-SUN-ORBIT-M-BAI");
+  await expect(page).toHaveURL(/config=EC-SUN-ORBIT-M-BAI/);
+  // Taille sans baïonnette : on revient au raccord qui existe.
+  await taille.selectOption("42-55 cm");
+  await expect(raccord).toHaveValue("Luer");
+  await verifierAccessibilite(page);
 });

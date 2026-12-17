@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { VarianteFiche } from "@/domaine/catalogue/fiches";
 import { prixPourQuantite, prixTexte, prixTtc, trancheActive, tranchesPaliers } from "@/domaine/catalogue/prix";
 import { euros } from "@/lib/montants";
@@ -9,14 +9,13 @@ import { ChampQuantite } from "../ChampQuantite";
 import { AjoutPanier } from "./AjoutPanier";
 import { Disponibilite } from "./Disponibilite";
 import { Prix } from "./Prix";
+import { MenusVariantes } from "./MenusVariantes";
+import { publierVariante } from "./varianteAffichee";
 import { TableauPaliers } from "./TableauPaliers";
 
 // Fiche consommable (F03, US3, FR-022 à FR-024) : conditionnement, quantité, prix unitaire et
 // par lot, paliers dégressifs, total mis à jour sans rechargement, ajout rapide.
 // F29 (lot A) : tableau des paliers, total à partir de 2, disponibilité dite une seule fois.
-
-const classePilule =
-  "flex min-h-11 cursor-pointer items-center rounded-pill border border-line bg-surface px-4 text-ink has-[:checked]:border-action has-[:checked]:bg-pale has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-action";
 
 export function ChoixConditionnement({ nom, variantes, configInitiale }: { nom: string; variantes: VarianteFiche[]; configInitiale: string | null }) {
   const [code, setCode] = useState(variantes.some((v) => v.defaultCode === configInitiale) ? configInitiale! : variantes[0]!.defaultCode);
@@ -27,23 +26,22 @@ export function ChoixConditionnement({ nom, variantes, configInitiale }: { nom: 
   const dispo = variante.achat;
   const parLot = variante.quantiteParLot > 1;
   const tranches = tranchesPaliers(variante);
+
+  useEffect(() => publierVariante(variante.attributs), [variante.attributs]);
+  // F29 (FR-025) : l'adresse garde la variante choisie (?config=…), sauf celle par défaut.
+  useEffect(() => {
+    if (variantes.length < 2) return;
+    const url = new URL(window.location.href);
+    if (variante.defaultCode === variantes[0]!.defaultCode) url.searchParams.delete("config");
+    else url.searchParams.set("config", variante.defaultCode);
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  }, [variante.defaultCode, variantes]);
   const sansPalierHt = variante.prixHt * quantite;
 
   return (
     <div className="flex flex-col gap-5">
-      {variantes.length > 1 ? (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 font-semibold text-ink">Conditionnement</legend>
-          <div className="flex flex-wrap gap-2">
-            {variantes.map((v) => (
-              <label key={v.defaultCode} className={classePilule}>
-                <input type="radio" name="conditionnement" value={v.defaultCode} checked={code === v.defaultCode} onChange={() => setCode(v.defaultCode)} className="sr-only" />
-                {v.configuration ?? "À l’unité"}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : null}
+      {/* F29 (FR-023 à FR-026) : menus déroulants ; « Conditionnement » sans caractéristique d'Odoo. */}
+      <MenusVariantes variantes={variantes} code={variante.defaultCode} defaut="Conditionnement" onChoix={setCode} />
 
       <div className="ec-card flex flex-col gap-4">
         <div className="flex flex-col gap-1">

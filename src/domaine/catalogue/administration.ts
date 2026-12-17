@@ -124,6 +124,8 @@ export type SaisieContenu = {
   textesPhotos: string[];
   /** F29 (FR-019) : chemins des photos et des documents dans l'ordre voulu. */
   ordrePhotos?: string[];
+  /** F29 (FR-028) : « Afficher pour » de chaque photo, dans l'ordre affiché ; null = toutes. */
+  valeursPhotos?: ({ attribut: string; valeur: string } | null)[];
   ordreDocuments?: string[];
   photosRetirees: string[];
   documentsRetires: string[];
@@ -181,7 +183,11 @@ export async function enregistrerContenu(reference: string, s: SaisieContenu, au
   // Ordre d'abord (les textes saisis suivent l'ordre affiché), puis textes et retraits.
   const photos = reordonner(existant ? photosDe(existant) : [], (p) => p.chemin, s.ordrePhotos ?? []);
   const gardees = photos
-    .map((p, i) => ({ ...p, texteRemplacement: (s.textesPhotos[i] ?? p.texteRemplacement).trim() }))
+    .map((p, i) => {
+      const { valeur: _ancienne, ...reste } = p;
+      const valeur = s.valeursPhotos ? s.valeursPhotos[i] : p.valeur;
+      return { ...reste, texteRemplacement: (s.textesPhotos[i] ?? p.texteRemplacement).trim(), ...(valeur ? { valeur } : {}) };
+    })
     .filter((p) => !s.photosRetirees.includes(p.chemin));
   const toutesPhotos = [...gardees, ...s.nouvellesPhotos];
   if (toutesPhotos.some((p) => !p.texteRemplacement)) e.photos = "Chaque photo doit avoir un texte de remplacement (description pour les personnes qui ne la voient pas).";

@@ -14,7 +14,8 @@ export type TextesProduit = {
   garantie?: string;
 };
 
-export type PhotoProduit = { chemin: string; texteRemplacement: string };
+/** `valeur` (F29, FR-028) : photo propre à une valeur de caractéristique ; absente = toutes les variantes. */
+export type PhotoProduit = { chemin: string; texteRemplacement: string; valeur?: { attribut: string; valeur: string } };
 export type DocumentProduit = { chemin: string; titre: string; type: TypeDocument; octets: number };
 
 /** Ce que le contrôle de publication lit d'un contenu produit. */

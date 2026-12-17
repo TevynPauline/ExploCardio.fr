@@ -55,7 +55,17 @@ Aucune tâche commune bloquante : chaque lot est indépendant.
 
 ## Phase 6: User Story 4 — Variantes en menus, photo par valeur (P2, lot D)
 
-Réservé : à détailler avant le lot (FR-023 à FR-030, FR-036 amendement de la constitution d'abord).
+**Goal**: variantes en menus déroulants (un par caractéristique d'Odoo), combinaisons impossibles grisées ; photo rattachée à une valeur.
+
+**Independent Test**: sur le brassard Orbit de démonstration, « Baïonnette » est grisé en 18-26 cm ; en 26-34 cm + Baïonnette, référence, prix, adresse et photo suivent.
+
+- [X] T022 [US4] Constitution 2.5.0, principe VII (commit séparé d39459d) — FR-036
+- [X] T023 [US4] Logique des menus et des photos par valeur (`menusVariantes`, `varianteApresChoix`, `photosPourChoix`) dans src/domaine/catalogue/variantes.ts, tests dans tests/unit/f29/variantes.test.ts
+- [X] T024 [US4] Composant src/ui/catalogue/MenusVariantes.tsx (select natifs) branché dans ChoixConditionnement.tsx (« Conditionnement » sans caractéristique) et SelecteurFormule.tsx (« Configuration ») ; `attributs` ajouté à `VarianteFiche` (src/domaine/catalogue/fiches.ts)
+- [X] T025 [US4] Galerie liée à la variante affichée (src/ui/catalogue/varianteAffichee.ts, Galerie.tsx, Fiche.tsx)
+- [X] T026 [US4] « Afficher pour » au back-office : champ `valeur` des photos (publication.ts, administration.ts, actions.ts, FormulaireContenu.tsx, page.tsx)
+- [X] T027 [US4] Démonstration : caractéristiques Taille et Raccord du brassard Orbit, deux variantes baïonnette (prisma/demo/seed/catalogue.ts)
+- [X] T028 [US4] Tests e2e : menus (f03/consommables, f03/fiche-equipement, f03/disponibilite, f22/catalogue), photo par valeur (f03/back-office-catalogue)
 
 ## Phase 7: User Story 5 — Disponibilité des kits (P3, lot E)
 

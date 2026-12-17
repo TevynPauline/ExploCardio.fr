@@ -38,12 +38,12 @@ test("fiche : marque, nom, description, disponibilité, trois formules ; changem
   await verifierAccessibilite(page);
 });
 
-test("pilules au clavier ; configuration : prix, référence et disponibilité suivent", async ({ page }) => {
+test("formule en pilules au clavier ; configuration en menu déroulant : prix, référence et disponibilité suivent", async ({ page }) => {
   await page.goto(FICHE);
   const panneau = page.getByTestId("panneau-formule");
   const prixAvant = await panneau.locator("p").first().innerText();
-  await page.getByRole("radio", { name: "Enregistreur + logiciel Cloud" }).focus();
-  await page.keyboard.press("Space");
+  // F29 (FR-023) : la configuration se choisit dans un menu déroulant.
+  await page.getByLabel("Configuration").selectOption("Enregistreur + logiciel Cloud");
   await expect(panneau).toContainText("Réf. EC-DMS-3004L-CLOUD");
   await expect(panneau.locator("p").first()).not.toHaveText(prixAvant);
   await page.getByRole("radio", { name: "Acheter" }).focus();
@@ -54,7 +54,7 @@ test("pilules au clavier ; configuration : prix, référence et disponibilité s
 test("adresse partagée : la fiche s'ouvre sur la formule et la configuration choisies", async ({ page }) => {
   await page.goto(`${FICHE}?formule=financement&config=EC-DMS-3004L-PACK`);
   await expect(page.getByRole("radio", { name: "Financement longue durée" })).toBeChecked();
-  await expect(page.getByRole("radio", { name: /Pack complet/ })).toBeChecked();
+  await expect(page.getByLabel("Configuration")).toHaveValue(/Pack complet/);
 });
 
 test("formule non proposée : absente du sélecteur", async ({ page }) => {
