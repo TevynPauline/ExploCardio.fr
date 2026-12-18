@@ -1,7 +1,7 @@
 import { registre } from "@/connecteurs/registre";
 import type { Article } from "@/connecteurs/odoo/interfaces";
 import { estErreurConnecteur } from "@/connecteurs/erreurs";
-import { invaliderDepuisAction } from "@/lib/cache";
+import { invalider, invaliderDepuisAction } from "@/lib/cache";
 import { dbSite } from "@/lib/db/site";
 import type { ContenuProduit } from "@generated/site/client";
 import { invaliderIndexRecherche } from "../recherche/index";
@@ -70,7 +70,11 @@ export async function listerPourAdmin(): Promise<{ lignes: LigneAdmin[]; odooInd
   const rattaches = contenus.filter((c) => parRef.has(c.defaultCode) && c.orphelin).map((c) => c.id);
   if (orphelins.length) await dbSite().contenuProduit.updateMany({ where: { id: { in: orphelins } }, data: { orphelin: true } });
   if (rattaches.length) await dbSite().contenuProduit.updateMany({ where: { id: { in: rattaches } }, data: { orphelin: false } });
-  if (orphelins.length || rattaches.length) invaliderCatalogue();
+  // Appelé pendant l'affichage de la page : updateTag y est interdit, revalidateTag est permis.
+  if (orphelins.length || rattaches.length) {
+    invalider("catalogue");
+    invaliderIndexRecherche();
+  }
 
   const lignes: LigneAdmin[] = articles.map((a) => {
     const c = contenus.find((x) => x.defaultCode === a.reference) ?? null;
