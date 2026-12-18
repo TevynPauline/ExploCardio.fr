@@ -321,6 +321,16 @@ démonstration et **inactif** sur les sites de recette et de production : rien �
 ouvrir le 4 janvier. Pour ouvrir une offre plus tard, cocher sa case et enregistrer : l'effet
 est immédiat. Les demandes de devis arrivent dans Demandes › Demandes de devis.
 
+## Panne de l'hébergeur : page « site momentanément indisponible »
+
+Quand la base de données ne répond pas (incident Scalingo du 18 décembre 2026), le site affiche
+« Le site revient dans un instant » avec les coordonnées de secours, au lieu de « Internal Server
+Error ». L'API répond 503. La page ne lit aucune donnée : le mail est fixe
+(contact@explocardio.fr) et le téléphone vient de la variable **`NEXT_PUBLIC_TELEPHONE_SECOURS`**
+(par exemple `01 23 45 67 89`), lue à la construction du site : après l'avoir ajoutée ou
+changée, **redéployer** (un simple redémarrage ne suffit pas). Vide : seul le mail s'affiche.
+Aperçu : `/indisponible`.
+
 ## Site de recette (F14) : les produits réels d'Odoo, avant l'ouverture
 
 Deuxième site, **distinct de la démonstration** : il lit les produits de la **vraie base Odoo**

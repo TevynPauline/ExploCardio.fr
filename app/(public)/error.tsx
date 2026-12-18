@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EMAIL_SECOURS } from "@/lib/contact-secours";
 
 // Erreur inattendue (R12) : message sobre, sans détail technique pour le visiteur.
 export default function Erreur({ reset }: { error: Error; reset: () => void }) {
@@ -11,7 +12,7 @@ export default function Erreur({ reset }: { error: Error; reset: () => void }) {
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={reset} className="ec-btn ec-btn--primary">Réessayer</button>
         <Link href="/" className="ec-btn ec-btn--secondary">Accueil</Link>
-        <Link href="/qui-sommes-nous#contact" className="ec-btn ec-btn--secondary">Nous contacter</Link>
+        <a href={`mailto:${EMAIL_SECOURS}`} className="ec-btn ec-btn--secondary">Écrire à {EMAIL_SECOURS}</a>
       </div>
     </div>
   );

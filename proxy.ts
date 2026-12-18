@@ -13,6 +13,7 @@ import { COOKIE_ACTIVITE, COOKIES_SESSION, delaiInactivite, derniereActivite, es
 
 const LIBRES = [
   /^\/demo\/acces$/,
+  /^\/indisponible$/,
   /^\/api\/evenements\/paiement$/,
   /^\/marque\//,
   /^\/robots\.txt$/,
@@ -56,8 +57,29 @@ function pageAttente(requete: NextRequest): NextResponse {
   return reponse;
 }
 
+/**
+ * Base de données injoignable (panne de l'hébergeur) pendant un contrôle du proxy : page « site
+ * momentanément indisponible » au lieu d'une erreur brute ; l'API répond 503.
+ */
+function indisponible(requete: NextRequest): NextResponse {
+  const reponse = requete.nextUrl.pathname.startsWith("/api/")
+    ? NextResponse.json({ erreur: "Site momentanément indisponible." }, { status: 503, headers: { "Retry-After": "120" } })
+    : NextResponse.rewrite(new URL("/indisponible", requete.url));
+  reponse.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return reponse;
+}
+
 export async function proxy(requete: NextRequest) {
   if (estHotePageAttente(requete.headers.get("host"))) return pageAttente(requete);
+  try {
+    return await controler(requete);
+  } catch (e) {
+    console.error("[proxy] contrôle impossible, page d'indisponibilité servie", e);
+    return indisponible(requete);
+  }
+}
+
+async function controler(requete: NextRequest): Promise<NextResponse> {
   if (process.env.SITE_MODE === "prod") return activiteEquipe(requete, NextResponse.next());
 
   const { pathname, search } = requete.nextUrl;
